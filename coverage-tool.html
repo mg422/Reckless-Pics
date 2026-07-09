@@ -1,0 +1,1696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Reader's Desk — Coverage Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<style>
+  :root{
+    --paper:#e6dfc8;
+    --paper-dark:#dcd3b4;
+    --card:#f4efdf;
+    --ink:#211c15;
+    --ink-soft:#4b4436;
+    --rule:#c9bd9a;
+    --steel:#3c4a54;
+    --oxblood:#8c2f2f;
+    --forest:#2f5233;
+    --amber:#a9761f;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse at 20% -10%, rgba(255,255,255,0.25), transparent 40%),
+      repeating-linear-gradient(0deg, rgba(0,0,0,0.015) 0px, rgba(0,0,0,0.015) 1px, transparent 1px, transparent 3px),
+      var(--paper);
+    color:var(--ink);
+    font-family:'Lora', Georgia, serif;
+    padding:28px 20px 60px;
+    min-height:100vh;
+  }
+  .wrap{max-width:1180px;margin:0 auto;}
+
+  /* Letterhead */
+  .letterhead{
+    display:flex;align-items:baseline;justify-content:space-between;
+    border-bottom:3px double var(--ink);
+    padding-bottom:10px;margin-bottom:26px;flex-wrap:wrap;gap:8px;
+  }
+  .letterhead h1{
+    font-family:'Courier Prime', monospace;
+    font-weight:700;
+    font-size:22px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    margin:0;
+  }
+  .letterhead .dept{
+    font-family:'Courier Prime', monospace;
+    font-size:11px;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns:340px 1fr;
+    gap:26px;
+    align-items:start;
+  }
+  @media (max-width:880px){
+    .grid{grid-template-columns:1fr;}
+  }
+
+  /* Intake folder */
+  .folder{
+    position:relative;
+    background:var(--card);
+    border:1px solid var(--rule);
+    box-shadow:3px 4px 0 rgba(0,0,0,0.08);
+    padding:22px 20px 20px;
+  }
+  .folder::before{
+    content:attr(data-tab);
+    position:absolute;
+    top:-14px;left:18px;
+    background:var(--steel);
+    color:#f4efdf;
+    font-family:'Courier Prime', monospace;
+    font-size:11px;
+    letter-spacing:2px;
+    padding:4px 10px;
+    box-shadow:2px 2px 0 rgba(0,0,0,0.15);
+  }
+  .field-label{
+    font-family:'Courier Prime', monospace;
+    font-size:11px;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    display:block;
+    margin:16px 0 6px;
+  }
+  .field-label:first-of-type{margin-top:4px;}
+  input[type=text], textarea{
+    width:100%;
+    font-family:'Lora', serif;
+    font-size:14px;
+    color:var(--ink);
+    background:#fffdf6;
+    border:1px solid var(--rule);
+    padding:9px 10px;
+    resize:vertical;
+  }
+  input[type=text]:focus, textarea:focus, button:focus-visible, .pill-btn:focus-visible{
+    outline:2px solid var(--steel);
+    outline-offset:2px;
+  }
+  textarea{min-height:120px;line-height:1.5;}
+
+  .type-toggle{display:flex;gap:0;border:1px solid var(--rule);width:fit-content;}
+  .type-toggle button{
+    font-family:'Courier Prime', monospace;
+    font-size:11px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    padding:7px 12px;
+    background:#fffdf6;
+    border:none;
+    border-right:1px solid var(--rule);
+    cursor:pointer;
+    color:var(--ink-soft);
+  }
+  .type-toggle button:last-child{border-right:none;}
+  .type-toggle button.active{background:var(--steel);color:#f4efdf;}
+
+  .filedrop{
+    margin-top:6px;
+    border:1.5px dashed var(--rule);
+    background:#fffdf6;
+    padding:16px 12px;
+    text-align:center;
+    font-family:'Courier Prime', monospace;
+    font-size:11px;
+    letter-spacing:0.5px;
+    color:var(--ink-soft);
+    cursor:pointer;
+    transition:border-color .15s;
+  }
+  .filedrop:hover{border-color:var(--steel);}
+  .filedrop.has-file{border-style:solid;color:var(--ink);}
+  .filedrop.drag-over{border-style:solid;border-color:var(--oxblood);background:var(--paper-dark);color:var(--ink);}
+  .filedrop input{display:none;}
+
+  .or-divider{
+    display:flex;align-items:center;gap:10px;
+    margin:16px 0 2px;
+    font-family:'Courier Prime', monospace;
+    font-size:10px;letter-spacing:2px;color:var(--ink-soft);
+  }
+  .or-divider::before,.or-divider::after{content:"";flex:1;height:1px;background:var(--rule);}
+
+  .sample-link{
+    background:none;border:none;
+    font-family:'Courier Prime', monospace;
+    font-size:11px;letter-spacing:.5px;
+    color:var(--steel);
+    text-decoration:underline;
+    cursor:pointer;padding:0;margin-top:10px;
+  }
+
+  .generate-btn{
+    margin-top:20px;width:100%;
+    font-family:'Courier Prime', monospace;
+    font-weight:700;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    font-size:13px;
+    padding:13px;
+    background:var(--ink);
+    color:var(--paper);
+    border:none;
+    cursor:pointer;
+    box-shadow:3px 3px 0 var(--oxblood);
+    transition:transform .08s;
+  }
+  .generate-btn:hover:not(:disabled){transform:translate(-1px,-1px);}
+  .generate-btn:active:not(:disabled){transform:translate(1px,1px);box-shadow:1px 1px 0 var(--oxblood);}
+  .generate-btn:disabled{opacity:0.55;cursor:default;}
+
+  .status-line{
+    margin-top:12px;
+    font-family:'Courier Prime', monospace;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    min-height:16px;
+  }
+  .status-line.blink::after{content:"▌";animation:blink 1s step-start infinite;}
+  @keyframes blink{50%{opacity:0;}}
+  .error-line{
+    margin-top:12px;
+    font-family:'Courier Prime', monospace;
+    font-size:11.5px;
+    color:var(--oxblood);
+  }
+
+  /* Report page */
+  .report{
+    background:var(--card);
+    border:1px solid var(--rule);
+    box-shadow:4px 6px 0 rgba(0,0,0,0.10);
+    padding:34px 40px 40px;
+    min-height:420px;
+    position:relative;
+    transform:rotate(0.2deg);
+  }
+  .report-empty{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    min-height:400px;text-align:center;color:var(--ink-soft);
+    font-family:'Courier Prime', monospace;font-size:12px;letter-spacing:1px;
+  }
+  .report-empty .big-glyph{font-size:34px;margin-bottom:12px;opacity:.5;}
+
+  .report-head{
+    display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;
+    border-bottom:1px solid var(--ink);
+    padding-bottom:14px;margin-bottom:20px;
+  }
+  .vital{font-family:'Courier Prime', monospace;font-size:12px;}
+  .vital b{letter-spacing:1px;color:var(--ink-soft);font-weight:700;text-transform:uppercase;font-size:10.5px;display:inline-block;min-width:88px;}
+
+  .section-title{
+    font-family:'Courier Prime', monospace;
+    font-size:12px;letter-spacing:2.5px;text-transform:uppercase;
+    color:var(--steel);
+    margin:26px 0 8px;
+    padding-bottom:4px;
+    border-bottom:1px solid var(--rule);
+  }
+  .logline-text{
+    font-style:italic;font-size:16px;line-height:1.5;
+    padding-left:14px;border-left:3px solid var(--oxblood);
+  }
+  .body-text{font-size:14.5px;line-height:1.75;color:var(--ink);white-space:pre-wrap;}
+  .body-text p{margin:0 0 10px;}
+
+  .chapter-list{list-style:none;padding:0;margin:0;}
+  .chapter-list li{padding:8px 0;border-bottom:1px dotted var(--rule);font-size:14px;line-height:1.6;}
+  .chapter-list b{font-family:'Courier Prime', monospace;font-size:11px;color:var(--ink-soft);display:block;margin-bottom:2px;letter-spacing:.5px;}
+
+  .analysis-block{margin-bottom:14px;}
+  .analysis-block h4{
+    font-family:'Courier Prime', monospace;font-size:11px;letter-spacing:1px;
+    text-transform:uppercase;color:var(--ink-soft);margin:0 0 4px;
+  }
+  .analysis-block p{margin:0;font-size:14px;line-height:1.7;}
+  .tag-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+  .tag{
+    font-family:'Courier Prime', monospace;font-size:10.5px;
+    border:1px solid var(--rule);padding:3px 8px;color:var(--ink-soft);
+  }
+  ul.plain{margin:4px 0 0;padding-left:18px;}
+  ul.plain li{font-size:14px;line-height:1.7;margin-bottom:3px;}
+
+  /* Ratings grid */
+  .ratings-table{width:100%;border-collapse:collapse;margin-top:6px;}
+  .ratings-table td{padding:7px 4px;border-bottom:1px dotted var(--rule);font-size:13px;}
+  .ratings-table td:first-child{
+    font-family:'Courier Prime', monospace;font-size:11px;
+    letter-spacing:1px;text-transform:uppercase;color:var(--ink-soft);
+    width:38%;
+  }
+  .rate-pill{
+    display:inline-block;font-family:'Courier Prime', monospace;font-size:10.5px;
+    letter-spacing:1px;text-transform:uppercase;padding:3px 9px;
+    border:1px solid currentColor;
+  }
+  .rate-Excellent{color:var(--forest);}
+  .rate-Good{color:var(--steel);}
+  .rate-Fair{color:var(--amber);}
+  .rate-Poor{color:var(--oxblood);}
+
+  /* Stamp */
+  .stamp-zone{display:flex;justify-content:flex-end;margin-top:30px;}
+  .stamp{
+    font-family:'Courier Prime', monospace;
+    font-weight:700;
+    font-size:26px;
+    letter-spacing:4px;
+    text-transform:uppercase;
+    padding:14px 22px;
+    border:4px double currentColor;
+    border-radius:4px;
+    transform:rotate(-7deg) scale(0);
+    mix-blend-mode:multiply;
+    opacity:0;
+    animation:stampIn .45s cubic-bezier(.2,1.4,.4,1) forwards;
+  }
+  .stamp::after{
+    content:attr(data-sub);
+    display:block;
+    font-size:9.5px;letter-spacing:2px;text-align:center;margin-top:4px;
+  }
+  .stamp-Pass{color:var(--oxblood);}
+  .stamp-Consider{color:var(--amber);}
+  .stamp-Recommend{color:var(--forest);}
+  @keyframes stampIn{
+    0%{transform:rotate(-7deg) scale(2.2);opacity:0;}
+    60%{transform:rotate(-7deg) scale(0.92);opacity:1;}
+    100%{transform:rotate(-7deg) scale(1);opacity:1;}
+  }
+  .verdict-rationale{
+    font-size:13.5px;font-style:italic;color:var(--ink-soft);
+    margin-top:10px;text-align:right;max-width:420px;margin-left:auto;
+  }
+
+  .report-actions{
+    display:flex;gap:10px;margin-top:26px;padding-top:14px;border-top:1px solid var(--rule);
+  }
+  .pill-btn{
+    font-family:'Courier Prime', monospace;font-size:11px;letter-spacing:1px;
+    text-transform:uppercase;padding:8px 14px;background:none;
+    border:1px solid var(--ink);color:var(--ink);cursor:pointer;
+  }
+  .pill-btn:hover{background:var(--ink);color:var(--paper);}
+
+  .skeleton{
+    height:12px;background:linear-gradient(90deg,var(--rule),var(--paper-dark),var(--rule));
+    background-size:200% 100%;animation:shimmer 1.4s infinite;margin-bottom:8px;
+  }
+  @keyframes shimmer{0%{background-position:200% 0;}100%{background-position:-200% 0;}}
+
+  /* Saved library panel */
+  .saved-panel{margin-top:26px;}
+  .saved-list{max-height:280px;overflow-y:auto;border:1px solid var(--rule);background:#fffdf6;margin-top:4px;}
+  .saved-item{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:9px 10px;border-bottom:1px dotted var(--rule);}
+  .saved-item:last-child{border-bottom:none;}
+  .saved-item-main{flex:1;min-width:0;cursor:pointer;}
+  .saved-item-main:hover .saved-item-title{color:var(--steel);}
+  .saved-item-title{display:block;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .saved-item-meta{display:block;font-family:'Courier Prime', monospace;font-size:9.5px;color:var(--ink-soft);letter-spacing:.5px;text-transform:uppercase;margin-top:2px;}
+  .saved-del{background:none;border:none;color:var(--oxblood);cursor:pointer;font-size:13px;padding:2px 6px;flex-shrink:0;}
+  .saved-del:hover{opacity:.6;}
+  .saved-empty{padding:16px 10px;font-family:'Courier Prime', monospace;font-size:11px;color:var(--ink-soft);text-align:center;}
+  .save-note{font-family:'Courier Prime', monospace;font-size:10px;color:var(--ink-soft);letter-spacing:.3px;margin-top:8px;line-height:1.5;}
+
+  /* Character breakdown */
+  .char-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px;}
+  @media (max-width:600px){.char-grid{grid-template-columns:1fr;}}
+  .char-card{border:1px solid var(--rule);background:#fffdf6;padding:12px 14px;}
+  .char-name{font-family:'Courier Prime', monospace;font-weight:700;font-size:13px;letter-spacing:.5px;text-transform:uppercase;}
+  .char-meta{display:flex;gap:8px;flex-wrap:wrap;margin:5px 0 8px;font-family:'Courier Prime', monospace;font-size:9.5px;color:var(--ink-soft);letter-spacing:.5px;text-transform:uppercase;}
+  .char-meta span{border:1px solid var(--rule);padding:2px 6px;}
+  .char-desc{font-size:13.5px;line-height:1.6;margin:0;}
+
+  /* Character breakdown table (books) */
+  .char-list{margin-top:8px;}
+  .char-block{width:100%;padding:14px 0;border-bottom:1px solid var(--rule);}
+  .char-block:first-child{padding-top:2px;}
+  .char-block:last-child{border-bottom:none;}
+  .char-block-head{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;row-gap:4px;}
+  .char-block-name{
+    font-family:'Courier Prime', monospace;font-weight:700;font-size:15px;
+    letter-spacing:.5px;text-transform:uppercase;color:var(--ink);
+  }
+  .char-block-sep{color:var(--rule);font-size:13px;}
+  .char-block-type{font-family:'Courier Prime', monospace;font-size:11px;color:var(--ink-soft);white-space:nowrap;}
+  .char-block-field{font-family:'Courier Prime', monospace;font-size:11px;color:var(--ink-soft);white-space:nowrap;}
+  .char-block-field b{
+    text-transform:uppercase;letter-spacing:.5px;font-weight:700;color:var(--ink-soft);
+    border-bottom:1px dotted var(--rule);margin-right:3px;
+  }
+  .char-block-desc{font-size:14px;line-height:1.7;margin-top:7px;max-width:none;}
+
+  /* Essay-style comments (books) */
+  .essay-text p{font-size:14px;line-height:1.75;margin:0 0 12px;}
+
+  /* Budget pill */
+  .budget-pill{display:inline-block;font-family:'Courier Prime', monospace;font-size:10.5px;letter-spacing:1px;text-transform:uppercase;padding:3px 9px;border:1px solid currentColor;}
+  .budget-Low{color:var(--forest);}
+  .budget-Medium{color:var(--amber);}
+  .budget-High{color:var(--oxblood);}
+  .budget-note{font-size:11.5px;font-style:italic;color:var(--ink-soft);margin-top:4px;}
+
+  /* Uniform 11pt body text throughout the report (verdict stamp kept large as a design signature) */
+  #reportContent :is(
+    .vital, .section-title, .logline-text, .body-text, .body-text p,
+    .char-block-name, .char-block-type, .char-block-sep, .char-block-field, .char-block-desc,
+    .essay-text, .essay-text p,
+    .analysis-block, .analysis-block h4, .analysis-block p,
+    .tag-list, .tag, ul.plain, ul.plain li,
+    .ratings-table, .ratings-table td, .rate-pill,
+    .budget-pill, .budget-note, .verdict-rationale,
+    .chapter-list, .chapter-list li, .chapter-list b
+  ){
+    font-size: 11pt !important;
+  }
+
+  @media print{
+    body{background:#fff;padding:0;}
+    .grid{display:block;}
+    .folder{display:none;}
+    .report{box-shadow:none;border:none;transform:none;}
+    .report-actions, #printTip, .error-line{display:none !important;}
+    .char-grid{grid-template-columns:1fr;}
+    .analysis-block, .char-card, .char-block{break-inside:avoid;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="letterhead">
+    <h1>Reader's Desk</h1>
+    <div class="dept">Story Department · Coverage Generator</div>
+  </div>
+
+  <div class="grid">
+
+    <!-- INTAKE -->
+    <div class="folder" data-tab="INTAKE">
+      <span class="field-label">Material type</span>
+      <div class="type-toggle" id="typeToggle">
+        <button data-val="auto" class="active">Auto-detect</button>
+        <button data-val="script">Script</button>
+        <button data-val="book">Book</button>
+      </div>
+
+      <span class="field-label">Title (optional)</span>
+      <input type="text" id="titleInput" placeholder="Untitled">
+
+      <span class="field-label">Author (optional)</span>
+      <input type="text" id="authorInput" placeholder="Unknown">
+
+      <span class="field-label">Upload file</span>
+      <label class="filedrop" id="filedrop">
+        <span id="filedropText">Drag & drop, or click to choose a .txt, .pdf, or .docx file</span>
+        <input type="file" id="fileInput" accept=".txt,.pdf,.docx">
+      </label>
+
+      <div class="or-divider">OR PASTE TEXT</div>
+      <textarea id="pasteInput" placeholder="Paste the script or manuscript text here..."></textarea>
+      <button class="sample-link" id="sampleBtn">Load a short sample instead</button>
+
+      <button class="generate-btn" id="generateBtn">Generate Coverage</button>
+      <div class="status-line" id="statusLine"></div>
+      <div class="error-line" id="errorLine"></div>
+    </div>
+
+    <!-- LIBRARY -->
+    <div class="folder saved-panel" data-tab="LIBRARY">
+      <span class="field-label" style="margin-top:4px;">Saved Coverage</span>
+      <div class="saved-list" id="savedList">
+        <div class="saved-empty">Loading…</div>
+      </div>
+      <div class="save-note">Every generated report is saved here automatically, in this browser only. Click a title to reopen it, or use Export Formatted Report for a copy you can paste into Docs/Word.</div>
+      <div style="display:flex;gap:8px;margin-top:12px;">
+        <button class="pill-btn" id="exportLibBtn" style="flex:1;font-size:10px;padding:7px 8px;">Backup (.json)</button>
+        <label class="pill-btn" id="importLibLabel" style="flex:1;font-size:10px;padding:7px 8px;text-align:center;cursor:pointer;">
+          Restore
+          <input type="file" id="importLibInput" accept="application/json" style="display:none;">
+        </label>
+      </div>
+    </div>
+
+    <!-- ACCESS (only needed when self-hosted outside Claude.ai) -->
+    <div class="folder saved-panel" data-tab="ACCESS">
+      <span class="field-label" style="margin-top:4px;">Team Access Code</span>
+      <input type="password" id="accessCodeInput" placeholder="Ask your admin for this">
+      <button class="pill-btn" id="saveAccessCodeBtn" style="width:100%;margin-top:8px;">Save Code</button>
+      <div class="save-note">Use this if your admin set up shared team access (a proxy). Usage bills to your admin's account, not yours.</div>
+
+      <span class="field-label" style="margin-top:18px;">— or —</span>
+      <span class="field-label" style="margin-top:6px;">Your Own API Key</span>
+      <input type="password" id="apiKeyInput" placeholder="sk-ant-...">
+      <button class="pill-btn" id="saveApiKeyBtn" style="width:100%;margin-top:8px;">Save Key</button>
+      <div class="save-note">
+        Only if you're self-hosting solo, without a shared proxy. Stored only in this browser and sent directly to Anthropic — never through any other server.
+        Get one at <span style="text-decoration:underline;">console.anthropic.com/settings/keys</span>.
+      </div>
+    </div>
+
+    <!-- REPORT -->
+    <div class="report" id="report">
+      <div class="report-empty" id="reportEmpty">
+        <div class="big-glyph">☐</div>
+        Coverage will appear here once you<br>submit material on the left.
+      </div>
+      <div id="reportContent" style="display:none;"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+// Claude.ai artifacts provide window.storage natively (server-backed, persists across sessions).
+// Outside Claude.ai, that API doesn't exist — polyfill it with localStorage so the exact same
+// file works standalone too (persistence then becomes per-browser instead of per-account).
+if(!window.storage){
+  const PREFIX = 'coverage_tool_storage__';
+  window.storage = {
+    async get(key, shared){
+      const raw = localStorage.getItem(PREFIX + key);
+      if(raw === null) throw new Error('Key not found');
+      return { key, value: raw, shared: !!shared };
+    },
+    async set(key, value, shared){
+      localStorage.setItem(PREFIX + key, value);
+      return { key, value, shared: !!shared };
+    },
+    async delete(key, shared){
+      localStorage.removeItem(PREFIX + key);
+      return { key, deleted: true, shared: !!shared };
+    },
+    async list(prefix, shared){
+      const keys = [];
+      for(let i = 0; i < localStorage.length; i++){
+        const k = localStorage.key(i);
+        if(k && k.startsWith(PREFIX)){
+          const stripped = k.slice(PREFIX.length);
+          if(!prefix || stripped.startsWith(prefix)) keys.push(stripped);
+        }
+      }
+      return { keys, prefix, shared: !!shared };
+    }
+  };
+}
+
+const SAMPLE_TEXT = `THE LAST LIGHTKEEPER
+
+FADE IN:
+
+EXT. CLIFFSIDE LIGHTHOUSE - DUSK
+
+Wind claws at a weathered lighthouse perched on a crumbling cliff. MARA VOSS (60s, salt-cured hands, eyes like weather fronts) climbs the spiral stair, counting steps under her breath.
+
+INT. LIGHTHOUSE - LAMP ROOM - CONTINUOUS
+
+Mara reaches the top. The great lamp is dark. She produces a match, cups it against the wind, and lights the wick. Light floods the room.
+
+Below, on the rocks, a small boat is being swallowed by the tide. A figure clings to the hull.
+
+EXT. ROCKS - MOMENTS LATER
+
+Mara wades in, hauls the figure - a teenage boy, ENZO (16), half-drowned - onto the stones.
+
+ENZO
+(coughing)
+You're not supposed to be here anymore.
+
+MARA
+Neither are you.
+
+INT. LIGHTHOUSE - KITCHEN - NIGHT
+
+Mara wraps Enzo in a blanket. A faded photograph on the wall shows her, decades younger, standing beside a young man in a Coast Guard uniform - clearly gone now.
+
+ENZO
+They decommissioned this light five years ago. Everyone knows that.
+
+MARA
+Everyone's wrong about a lot of things.
+
+Enzo studies her, then the photograph.
+
+ENZO
+Is that -
+
+MARA
+Eat your soup.
+
+We sense a decades-old grief Mara has never let anyone near. Enzo, we learn through the following pages, was sailing alone against his family's wishes, running from a home he no longer recognizes. The lighthouse becomes an unlikely sanctuary for both of them - Mara relighting a lamp the government forgot to remove, Enzo discovering the discipline of tending something larger than himself. Their prickly companionship deepens across a string of storms, near-discoveries by coast guard patrols who think the light is a malfunction, and Mara's slow unburdening of the story behind the photograph: a son lost to the same waters, on a night she wasn't home to light the lamp. By the final act, a real storm threatens to take the lighthouse itself, and Enzo must choose between fleeing to safety or staying to help Mara save the one thing keeping her tethered to the world - forcing her, at last, to let someone stay.`;
+
+let currentType = "auto";
+let uploadedFile = null;
+let currentReportData = null;
+
+// --- Persistent storage (personal, not shared) ---
+async function getIndex(){
+  try{
+    const res = await window.storage.get('index', false);
+    return res && res.value ? JSON.parse(res.value) : [];
+  }catch(e){
+    return [];
+  }
+}
+async function setIndex(list){
+  try{
+    await window.storage.set('index', JSON.stringify(list), false);
+  }catch(e){
+    console.error('Could not update saved-report index', e);
+  }
+}
+async function saveReportToStorage(report){
+  const id = report.id || (Date.now().toString(36) + Math.random().toString(36).slice(2,7));
+  report.id = id;
+  await window.storage.set('report:' + id, JSON.stringify(report), false);
+  let idx = await getIndex();
+  idx = idx.filter(e => e.id !== id);
+  idx.unshift({
+    id,
+    title: (report.partA && report.partA.title) || report.title || 'Untitled',
+    author: report.author || 'Unknown',
+    type: report.type,
+    verdict: report.partC && report.partC.verdict,
+    dateISO: report.dateISO
+  });
+  await setIndex(idx);
+  return id;
+}
+async function loadReportFromStorage(id){
+  try{
+    const res = await window.storage.get('report:' + id, false);
+    return res && res.value ? JSON.parse(res.value) : null;
+  }catch(e){
+    return null;
+  }
+}
+async function deleteReportFromStorage(id){
+  try{ await window.storage.delete('report:' + id, false); }catch(e){}
+  let idx = await getIndex();
+  idx = idx.filter(e => e.id !== id);
+  await setIndex(idx);
+}
+
+async function refreshSavedList(){
+  const container = document.getElementById('savedList');
+  const idx = await getIndex();
+  if(!idx.length){
+    container.innerHTML = '<div class="saved-empty">No saved coverage yet.</div>';
+    return;
+  }
+  container.innerHTML = idx.map(e => `
+    <div class="saved-item">
+      <div class="saved-item-main" data-id="${esc(e.id)}">
+        <span class="saved-item-title">${esc(e.title || 'Untitled')}</span>
+        <span class="saved-item-meta">${esc(e.type === 'script' ? 'Script' : 'Book')} · ${esc(e.verdict || '—')} · ${e.dateISO ? new Date(e.dateISO).toLocaleDateString() : ''}</span>
+      </div>
+      <button class="saved-del" data-id="${esc(e.id)}" title="Delete" aria-label="Delete saved coverage">✕</button>
+    </div>
+  `).join('');
+  container.querySelectorAll('.saved-item-main').forEach(el => {
+    el.addEventListener('click', () => openSavedReport(el.dataset.id));
+  });
+  container.querySelectorAll('.saved-del').forEach(el => {
+    el.addEventListener('click', async (ev) => {
+      ev.stopPropagation();
+      await deleteReportFromStorage(el.dataset.id);
+      refreshSavedList();
+    });
+  });
+}
+
+async function openSavedReport(id){
+  setError("");
+  setStatus("Opening saved coverage...", true);
+  const data = await loadReportFromStorage(id);
+  setStatus("", false);
+  if(!data){
+    setError("Could not find that saved report — it may have been deleted.");
+    return;
+  }
+  currentReportData = data;
+  document.getElementById('titleInput').value = data.title || '';
+  document.getElementById('authorInput').value = data.author || '';
+  document.getElementById('reportEmpty').style.display = 'none';
+  document.getElementById('reportContent').style.display = 'block';
+  document.getElementById('reportContent').innerHTML = `<div id="secA"></div><div id="secSynopsis"></div><div id="secChar"></div><div id="secB"></div><div id="secC"></div>`;
+  const pageCount = data.pageCount || estimatePageCount(data.wordCount || 0, data.type);
+  renderPartA(data.partA, data.type, pageCount);
+  // Fallback for reports saved before the synopsis restructure, which may only have chapter_breakdown.
+  const synopsisText = data.partA.synopsis || ((data.partA.chapter_breakdown || []).map(c => `${c.chapter}: ${c.summary}`).join(' '));
+  renderSynopsis(synopsisText);
+  renderCharacters(data.partD, data.type);
+  renderComments(data.partB, data.type);
+  renderRatings(data.partC, data.type);
+  document.getElementById('reportActions') && document.getElementById('reportActions').remove();
+  addReportActions();
+}
+
+document.querySelectorAll('#typeToggle button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('#typeToggle button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    currentType = btn.dataset.val;
+  });
+});
+
+const filedrop = document.getElementById('filedrop');
+const fileInput = document.getElementById('fileInput');
+const ACCEPTED_EXT = ['txt', 'pdf', 'docx'];
+
+function acceptFile(file){
+  const ext = file.name.split('.').pop().toLowerCase();
+  if(!ACCEPTED_EXT.includes(ext)){
+    setError("Please use a .txt, .pdf, or .docx file.");
+    return;
+  }
+  setError("");
+  uploadedFile = file;
+  document.getElementById('pasteInput').value = "";
+  document.getElementById('filedropText').textContent = "✓ " + file.name;
+  filedrop.classList.add('has-file');
+}
+
+filedrop.addEventListener('click', ()=>fileInput.click());
+fileInput.addEventListener('change', ()=>{
+  if(fileInput.files[0]) acceptFile(fileInput.files[0]);
+});
+
+['dragenter', 'dragover'].forEach(evt => {
+  filedrop.addEventListener(evt, (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    filedrop.classList.add('drag-over');
+  });
+});
+['dragleave', 'dragend'].forEach(evt => {
+  filedrop.addEventListener(evt, (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    filedrop.classList.remove('drag-over');
+  });
+});
+filedrop.addEventListener('drop', (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  filedrop.classList.remove('drag-over');
+  const file = e.dataTransfer.files && e.dataTransfer.files[0];
+  if(file) acceptFile(file);
+});
+
+document.getElementById('sampleBtn').addEventListener('click', ()=>{
+  document.getElementById('pasteInput').value = SAMPLE_TEXT;
+  uploadedFile = null;
+  fileInput.value = "";
+  document.getElementById('filedropText').textContent = "Drag & drop, or click to choose a .txt, .pdf, or .docx file";
+  filedrop.classList.remove('has-file');
+});
+
+document.getElementById('titleInput').addEventListener('input', (e) => {
+  const el = document.getElementById('vitalTitle');
+  const val = e.target.value.trim();
+  if(el) el.textContent = val || 'Untitled';
+  if(currentReportData) currentReportData.title = val || 'Untitled';
+});
+document.getElementById('authorInput').addEventListener('input', (e) => {
+  const el = document.getElementById('vitalAuthor');
+  const val = e.target.value.trim();
+  if(el) el.textContent = val || 'Unknown';
+  if(currentReportData) currentReportData.author = val || 'Unknown';
+});
+
+function setStatus(msg, active){
+  const el = document.getElementById('statusLine');
+  el.textContent = msg;
+  el.classList.toggle('blink', !!active);
+}
+function setError(msg){
+  document.getElementById('errorLine').textContent = msg || "";
+}
+
+async function extractText(file){
+  const ext = file.name.split('.').pop().toLowerCase();
+  if(ext === 'txt'){
+    return { text: await file.text(), knownPageCount: null };
+  } else if(ext === 'pdf'){
+    const buf = await file.arrayBuffer();
+    const pdf = await pdfjsLib.getDocument({data:buf}).promise;
+    let text = "";
+    for(let i=1;i<=pdf.numPages;i++){
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      text += content.items.map(it=>it.str).join(" ") + "\n";
+    }
+    return { text, knownPageCount: pdf.numPages };
+  } else if(ext === 'docx'){
+    const buf = await file.arrayBuffer();
+    const result = await mammoth.extractRawText({arrayBuffer:buf});
+    return { text: result.value, knownPageCount: null };
+  }
+  throw new Error("Unsupported file type. Please use .txt, .pdf, or .docx.");
+}
+
+function detectType(text){
+  const matches = text.match(/^\s*(INT|EXT|INT\.\/EXT|I\/E)[\.\s]/gim);
+  return (matches && matches.length > 8) ? "script" : "book";
+}
+
+let lastRawResponse = "";
+
+// If you deploy the companion Cloudflare Worker proxy (see proxy-worker.js) for centralized,
+// admin-billed team access, paste its URL here. Leave blank to use direct-key mode instead.
+const PROXY_URL = "";
+
+async function callClaudeText(system, user, attempt){
+  attempt = attempt || 1;
+  const body = JSON.stringify({
+    model:"claude-sonnet-4-6",
+    max_tokens:1000,
+    system: system,
+    messages:[{role:"user", content: user}]
+  });
+
+  let resp, apiKey;
+  if(PROXY_URL){
+    const accessCode = localStorage.getItem('coverage_tool_access_code') || '';
+    resp = await fetch(PROXY_URL, {
+      method:"POST",
+      headers:{"Content-Type":"application/json", "X-Access-Code": accessCode},
+      body
+    });
+  } else {
+    const headers = {"Content-Type":"application/json"};
+    apiKey = localStorage.getItem('coverage_tool_api_key');
+    if(apiKey){
+      headers['x-api-key'] = apiKey;
+      headers['anthropic-version'] = '2023-06-01';
+      headers['anthropic-dangerous-direct-browser-access'] = 'true';
+    }
+    resp = await fetch("https://api.anthropic.com/v1/messages", { method:"POST", headers, body });
+  }
+
+  const data = await resp.json();
+  if(data.error){
+    if(resp.status === 401 && PROXY_URL){
+      throw new Error("Access code missing or incorrect. Enter the team access code your admin gave you in the Access panel.");
+    }
+    if(data.error.type === 'authentication_error' && !apiKey && !PROXY_URL){
+      throw new Error("This tool needs an Anthropic API key to run outside Claude.ai. Enter one in the Access panel on the left.");
+    }
+    throw new Error(data.error.message || "API error");
+  }
+  const text = data.content.filter(b=>b.type==="text").map(b=>b.text).join("\n").trim();
+  lastRawResponse = text;
+  if(data.stop_reason === "max_tokens"){
+    console.warn("Response was cut off at the token limit.");
+    if(attempt < 2){
+      return callClaudeText(
+        system,
+        user + "\n\nIMPORTANT: Your previous attempt ran out of room and was cut off mid-sentence. Be noticeably more concise this time and make sure you reach a natural, complete ending within the space you have.",
+        attempt + 1
+      );
+    }
+  }
+  return text;
+}
+
+function extractJsonBlock(raw){
+  let s = raw.replace(/```json/gi,'').replace(/```/g,'').trim();
+  const start = s.indexOf('{');
+  const end = s.lastIndexOf('}');
+  if(start === -1 || end === -1 || end < start){
+    throw new Error("No JSON object found in the response.");
+  }
+  return s.slice(start, end + 1);
+}
+
+function tryRepairJson(s){
+  return s.replace(/,\s*([}\]])/g, '$1');
+}
+
+async function callClaudeJSON(system, user, attempt){
+  attempt = attempt || 1;
+  const raw = await callClaudeText(
+    system + " Respond with ONLY a single valid JSON object. No markdown code fences, no preamble, no commentary, no text before or after the JSON. Keep every string value concise so the whole object fits comfortably in the response.",
+    user
+  );
+  let block;
+  try{
+    block = extractJsonBlock(raw);
+    return JSON.parse(block);
+  }catch(e){
+    try{
+      return JSON.parse(tryRepairJson(block || raw));
+    }catch(e2){
+      if(attempt < 2){
+        return callClaudeJSON(system, user + "\n\nIMPORTANT: Your previous attempt did not return valid, complete JSON. Be more concise in every field and return ONLY the JSON object, fully closed.", attempt + 1);
+      }
+      const err = new Error("Could not parse the model's response as JSON after retrying.");
+      err.raw = raw;
+      throw err;
+    }
+  }
+}
+
+const MAX_CHARS = 60000;
+async function condenseIfNeeded(text, type){
+  if(text.length <= MAX_CHARS) return text;
+  const chunkCount = Math.min(8, Math.ceil(text.length / 40000));
+  const chunkSize = Math.ceil(text.length / chunkCount);
+  let summaries = [];
+  for(let i=0;i<chunkCount;i++){
+    setStatus(`Condensing section ${i+1} of ${chunkCount}...`, true);
+    const chunk = text.slice(i*chunkSize, (i+1)*chunkSize);
+    const summary = await callClaudeText(
+      "You are assisting a professional story analyst preparing coverage. Summarize the plot events, character beats, and tone of this excerpt in 4-6 plain-prose sentences. No preamble.",
+      `This is section ${i+1} of ${chunkCount} from a ${type === 'script' ? 'screenplay' : 'manuscript'}. Excerpt:\n\n${chunk}`
+    );
+    summaries.push(`[Section ${i+1} of ${chunkCount}]\n${summary}`);
+  }
+  return summaries.join("\n\n");
+}
+
+function estimatePageCount(wordCount, type){
+  // Industry rule of thumb: ~230 words/page for screenplay format, ~250 words/page for standard manuscript format.
+  const perPage = type === 'script' ? 230 : 250;
+  return Math.max(1, Math.round(wordCount / perPage));
+}
+
+function computeSynopsisPasses(wordCount, type){
+  // Compression ratio calibrated per format: scripts run denser/terser on the page than prose,
+  // so they need a lower ratio to reach comparable narrative detail (~18:1, vs ~35:1 for books —
+  // matching a ~1,300-word synopsis for a ~23,000-word/101-page script, and a ~2,500-word
+  // synopsis for an ~88,000-word novel).
+  const ratio = type === 'script' ? 18 : 35;
+  const targetWords = Math.min(6000, Math.max(500, Math.round(wordCount / ratio)));
+  return Math.max(1, Math.ceil(targetWords / 700));
+}
+
+async function generateFullSynopsis(type, rawText, logline, place, wordCount){
+  const passes = computeSynopsisPasses(wordCount, type);
+  const sliceSize = Math.ceil(rawText.length / passes);
+  const roleDesc = type === 'script'
+    ? 'a professional Hollywood script reader writing the synopsis section of coverage'
+    : 'a professional literary scout writing the synopsis section of a book "Story Report" for adaptation evaluation';
+  let running = '';
+  const parts = [];
+  for(let i = 0; i < passes; i++){
+    setStatus(`Writing synopsis (part ${i+1} of ${passes})...`, true);
+    const slice = rawText.slice(i * sliceSize, (i+1) * sliceSize);
+    const isFirst = i === 0;
+    const isLast = i === passes - 1;
+    const sys = `You are ${roleDesc}. Write in flowing third-person, present-tense prose, moving scene by scene through what happens — a detailed, beat-by-beat account, not a condensed high-level summary. Weave between simultaneous character throughlines with natural transitions where relevant. ${isFirst ? `This is part 1 of ${passes}: begin at the very opening.` : `This is part ${i+1} of ${passes}: continue seamlessly from exactly where the previous part left off — do not repeat or re-summarize it.`} ${isLast ? 'This is the final part — carry the story all the way through to its ending.' : 'Do not resolve or conclude the story yet.'} Aim for approximately 650-750 words. Plain prose only — no headers, no bullet points, no preamble.`;
+    const user = `Logline: ${logline}\nPlace: ${place || ''}\n${running ? `Synopsis so far (for continuity — continue forward from here, don't repeat it):\n${running.slice(-1500)}\n\n` : ''}Next excerpt of the source material to cover in this part:\n${slice}\n\nWrite part ${i+1} now.`;
+    const part = (await callClaudeText(sys, user)).trim();
+    parts.push(part);
+    running += (running ? '\n\n' : '') + part;
+  }
+  return parts.join('\n\n');
+}
+
+async function generateScriptComments(sourceText, logline, synopsisExcerpt, charNames){
+  const topics = [
+    ['characters', 'Characters', 'Assess the protagonist and other major characters: are they well-motivated, credible, distinct? Note any characters whose behavior or arc feels contrived, inconsistent, or underdeveloped. Be specific, citing what happens in the story.'],
+    ['story_structure', 'Story and Structure', 'Assess plot structure, pacing, and momentum. Note anything that works well (hooks, structural devices) and anything that drags, feels disjointed, or is structurally weak (e.g. flashback overuse, tonal inconsistency, rushed or unearned turns).'],
+    ['dialogue', 'Dialogue', 'Assess the dialogue: does it sound natural for the characters and setting? Is there chemistry between key characters? Note specific strengths or weaknesses.'],
+    ['concept', 'Concept', 'Assess the core premise/hook: is it fresh, marketable, well-suited to the format? Note how well the execution lives up to the premise.'],
+    ['overall', 'Overall', 'Give a concluding overall assessment that weighs the strengths and weaknesses discussed and leads naturally into a recommendation. Do not state the formal verdict word itself (Pass/Consider/Recommend) — just the reasoning.']
+  ];
+  const result = {};
+  for(const [key, label, instruction] of topics){
+    setStatus(`Writing comments: ${label}...`, true);
+    const sys = `You are a professional Hollywood script reader writing the "${label}" portion of the Comments section of coverage. ${instruction} Write 2-4 tight paragraphs of continuous prose, direct and specific, always grounded in the text — no headers, no bullet points, no restating the section title.`;
+    const user = `Logline: ${logline}\nSynopsis excerpt: ${(synopsisExcerpt || '').slice(0, 1200)}\nMain characters: ${(charNames || []).join(', ')}\n\nSource material for reference:\n${sourceText}\n\nWrite the "${label}" section now, aiming for roughly 200-300 words.`;
+    result[key] = (await callClaudeText(sys, user)).trim();
+  }
+  return result;
+}
+
+function esc(s){
+  const d = document.createElement('div');
+  d.textContent = s == null ? "" : String(s);
+  return d.innerHTML;
+}
+
+function showSkeleton(container){
+  container.innerHTML = `<div class="skeleton" style="width:70%"></div><div class="skeleton" style="width:95%"></div><div class="skeleton" style="width:85%"></div>`;
+}
+
+document.getElementById('generateBtn').addEventListener('click', generateCoverage);
+
+async function generateCoverage(){
+  const btn = document.getElementById('generateBtn');
+  setError("");
+  document.querySelectorAll('#showRawBtn, #rawBox').forEach(n=>n.closest('div') ? n.closest('div').remove() : n.remove());
+  btn.disabled = true;
+
+  const reportEmpty = document.getElementById('reportEmpty');
+  const reportContent = document.getElementById('reportContent');
+
+  try{
+    setStatus("Reading material...", true);
+    let text = document.getElementById('pasteInput').value.trim();
+    let knownPageCount = null;
+    if(!text && uploadedFile){
+      const extracted = await extractText(uploadedFile);
+      text = extracted.text;
+      knownPageCount = extracted.knownPageCount;
+    }
+    if(!text || text.trim().length < 150){
+      throw new Error("Please paste in some text or upload a file with at least a few paragraphs of material.");
+    }
+
+    const type = currentType === 'auto' ? detectType(text) : currentType;
+    const wordCount = text.trim().split(/\s+/).length;
+    const pageCount = knownPageCount || estimatePageCount(wordCount, type);
+    const title = document.getElementById('titleInput').value.trim();
+    const author = document.getElementById('authorInput').value.trim();
+
+    reportEmpty.style.display = 'none';
+    reportContent.style.display = 'block';
+    reportContent.innerHTML = `<div id="secA"></div><div id="secSynopsis"></div><div id="secChar"></div><div id="secB"></div><div id="secC"></div>`;
+    showSkeleton(document.getElementById('secA'));
+
+    const sourceText = await condenseIfNeeded(text, type);
+
+    // --- CALL A: vitals + logline only ---
+    setStatus("Writing logline...", true);
+    const sysA = `You are a professional ${type === 'script' ? 'Hollywood script reader' : 'literary scout'} writing an industry-standard "Story Report". Be precise and grounded only in the material given — never invent plot details. For title and author specifically: the source material's own cover/title page or front matter is the ground truth. If the person submitting this gave a title or author as a hint, treat it as unverified — use it only if the material itself doesn't clearly state one, and prefer the material's own stated title/author if it conflicts with the hint.`;
+    const userA = `Material type: ${type === 'script' ? 'script' : 'book'}
+${title ? `Hint from submitter (unverified — only use if the material itself doesn't clearly state a title): "${title}"` : "No title hint given — find it on the material's cover/title page, or infer a plausible one if truly absent."}
+${author ? `Hint from submitter (unverified — only use if the material itself doesn't clearly state an author): "${author}"` : "No author hint given — find it on the material's cover/title page if present, otherwise \"Unknown\"."}
+Approximate length: ${pageCount} pages
+
+Produce JSON with exactly these keys:
+{
+ "title": string (the actual title as stated in the material itself, if present — otherwise the hint above, otherwise inferred),
+ "author": string (the actual author as stated in the material itself, if present — otherwise the hint above, otherwise "Unknown"),
+ "genre": string (1-3 words),
+ "format": string (e.g. "${type === 'script' ? 'Feature, TV Pilot' : 'Novel, Short Story, Memoir'}"),
+ "place": string (the primary physical setting/location only, e.g. "Cedar Cove, Washington" — not a time period),
+ "logline": string (1-2 sentences)
+}
+
+Source material:
+${sourceText}`;
+    const partA = await callClaudeJSON(sysA, userA);
+    partA.synopsis = "";
+    renderPartA(partA, type, pageCount);
+    showSkeleton(document.getElementById('secSynopsis'));
+
+    // --- SYNOPSIS: full beat-by-beat, scaling with length, for both formats ---
+    partA.synopsis = await generateFullSynopsis(type, text, partA.logline, partA.place, wordCount);
+    renderSynopsis(partA.synopsis);
+
+    // --- CALL D: character breakdown ---
+    showSkeleton(document.getElementById('secChar'));
+    setStatus("Building character breakdowns...", true);
+    let partD;
+    if(type === 'script'){
+      const sysD = `You are the same professional script reader, now building a character breakdown table for the Story Report, the way a casting or development team would use it. Base every detail strictly on what the text states or clearly implies. Use "Any" for ethnicity unless the text explicitly states or strongly implies a specific ethnicity — "Any" is the default. Use "/" for age if not given or not applicable.`;
+      const userD = `Logline: ${partA.logline}
+Synopsis excerpt: ${(partA.synopsis || '').slice(0, 1200)}
+
+Identify up to 14 named characters, including minor characters who appear briefly. Produce JSON with exactly this key:
+{
+ "characters": array of {
+   "name": string,
+   "role": string — one of: "Leading Male", "Leading Female", "Supporting Male", "Supporting Female", "Minor Male", "Minor Female",
+   "age": string (number, range, or life stage like "30s" if stated or clearly implied — otherwise "/"),
+   "ethnicity": string (only a specific ethnicity if explicitly stated or unambiguous from the text — otherwise "Any"),
+   "description": string (1-2 sentences: who they are and their role in the story)
+ }
+}
+
+Source material for reference:
+${sourceText}`;
+      partD = await callClaudeJSON(sysD, userD);
+    } else {
+      const sysD = `You are the same literary scout, now building a character breakdown table for the Story Report, the way a casting or development team would use it for adaptation. Base every detail strictly on what the text states or clearly implies. Use "Any" for ethnicity unless the text explicitly states or strongly implies a specific ethnicity — "Any" signals the role is open for any casting, and is the default. Use "/" for age if not given or not applicable. Include not just characters who appear on-page but also significant characters who are referenced or mentioned throughout even if they never appear directly.`;
+      const userD = `Logline: ${partA.logline}
+Synopsis excerpt: ${(partA.synopsis || '').slice(0, 1200)}
+
+Identify up to 14 named characters. Produce JSON with exactly this key:
+{
+ "characters": array of {
+   "name": string,
+   "role": string — one of: "Lead female", "Lead male", "Supporting female", "Supporting male", "Mentioned",
+   "age": string (number, range, or life stage like "30s" if stated or clearly implied — otherwise "/"),
+   "ethnicity": string (only a specific ethnicity if explicitly stated or unambiguous from the text — otherwise "Any"),
+   "description": string (1-2 sentences: who they are and their role in the story)
+ }
+}
+
+Source material for reference:
+${sourceText}`;
+      partD = await callClaudeJSON(sysD, userD);
+    }
+    renderCharacters(partD, type);
+
+    // --- CALL B: comments ---
+    showSkeleton(document.getElementById('secB'));
+    let partB;
+    if(type === 'script'){
+      partB = await generateScriptComments(sourceText, partA.logline, partA.synopsis, (partD.characters || []).slice(0, 8).map(c => c.name));
+    } else {
+      setStatus("Writing comments for adaptation...", true);
+      const sysB = `You are the same literary scout, now writing the "Comments for Adaptation" section of the Story Report — a single flowing analytical essay (not bullet points or labeled subsections) evaluating this book's potential as screen adaptation material. Cover: a brief framing of the story and its appeal; what screen format best suits it (feature film, limited series, TV movie) with reference to comparable existing shows/films where relevant; an honest assessment of which character strand(s) are strongest and weakest and why; pacing or structural issues and how they might be addressed in adaptation; anything that should be trimmed, updated, or flagged for adaptation, including any dated, insensitive, or tonally risky material; and close with reasoning that leads into the overall recommendation. Write as continuous prose in multiple paragraphs, in the voice of a working literary scout — direct and specific, always grounded in the text. Do not use headers or bullet points.`;
+      const userB = `Logline: ${partA.logline}
+Synopsis excerpt: ${(partA.synopsis || '').slice(0, 1400)}
+Main characters: ${(partD.characters || []).slice(0, 6).map(c => c.name).join(', ')}
+
+Source material for reference:
+${sourceText}
+
+Write the Comments for Adaptation essay now, aiming for roughly 550-700 words.`;
+      partB = (await callClaudeText(sysB, userB)).trim();
+    }
+    renderComments(partB, type);
+
+    // --- CALL C: ratings + verdict (unified categories + Budget for both formats) ---
+    showSkeleton(document.getElementById('secC'));
+    setStatus("Scoring & rendering verdict...", true);
+    const settingKey = type === 'script' ? 'setting' : 'setting_production';
+    const settingLabel = type === 'script' ? 'Setting' : 'Setting/Production';
+    const roleDesc = type === 'script' ? 'professional script reader' : 'literary scout';
+    const commentsExcerpt = typeof partB === 'string' ? partB.slice(0, 1000) : Object.values(partB).join(' ').slice(0, 1000);
+    const sysC = `You are the same ${roleDesc}, now completing the ratings grid and final recommendation for the Story Report. Be honest and calibrated — most material should land on Pass or Consider; Recommend is rare and reserved for genuinely standout work. For Budget, give a rough, clearly speculative estimate (Low/Medium/High) based on the story's apparent scope — number of locations/settings, any period setting, effects, or spectacle implied by the text — not real production knowledge.`;
+    const userC = `Summary of your own prior notes:
+Logline: ${partA.logline}
+Comments excerpt: ${commentsExcerpt}
+
+Produce JSON with exactly these keys:
+{
+ "ratings": {
+   "characterization": "Excellent"|"Good"|"Fair"|"Poor",
+   "dialogue": "Excellent"|"Good"|"Fair"|"Poor",
+   "story_line": "Excellent"|"Good"|"Fair"|"Poor",
+   "${settingKey}": "Excellent"|"Good"|"Fair"|"Poor",
+   "structure": "Excellent"|"Good"|"Fair"|"Poor"
+ },
+ "budget": { "level": "Low"|"Medium"|"High", "note": string (short phrase, e.g. "single small-town setting, no effects") },
+ "verdict": "Pass" | "Consider" | "Recommend",
+ "verdict_rationale": string (1-2 sentences explaining the verdict)
+}`;
+    const partC = await callClaudeJSON(sysC, userC);
+    renderRatings(partC, type);
+
+    currentReportData = {
+      id: null,
+      type,
+      title: partA.title || title || 'Untitled',
+      author: partA.author || author || 'Unknown',
+      wordCount,
+      pageCount,
+      dateISO: new Date().toISOString(),
+      partA, partD, partB, partC
+    };
+
+    try{
+      await saveReportToStorage(currentReportData);
+      await refreshSavedList();
+    }catch(e){
+      console.error('Auto-save to library failed', e);
+    }
+
+    document.getElementById('titleInput').value = '';
+    document.getElementById('authorInput').value = '';
+
+    setStatus("Coverage complete. Saved to library.", false);
+    document.getElementById('reportActions') && document.getElementById('reportActions').remove();
+    addReportActions();
+
+  }catch(e){
+    setError(e.message || "Something went wrong. Please try again.");
+    setStatus("", false);
+    if(e.raw || lastRawResponse){
+      const details = document.createElement('div');
+      details.style.marginTop = '8px';
+      details.innerHTML = `<button class="sample-link" id="showRawBtn">Show raw response</button>
+        <pre id="rawBox" style="display:none;white-space:pre-wrap;font-size:10.5px;background:#fffdf6;border:1px solid var(--rule);padding:8px;margin-top:6px;max-height:180px;overflow:auto;"></pre>`;
+      document.getElementById('errorLine').after(details);
+      document.getElementById('showRawBtn').addEventListener('click', ()=>{
+        const box = document.getElementById('rawBox');
+        box.textContent = e.raw || lastRawResponse;
+        box.style.display = box.style.display === 'none' ? 'block' : 'none';
+      });
+    }
+  }finally{
+    btn.disabled = false;
+  }
+}
+
+function renderPartA(a, type, pageCount){
+  const dateStr = new Date().toLocaleDateString(undefined, {year:'numeric', month:'long', day:'numeric'});
+  const titleVal = a.title || document.getElementById('titleInput').value || "Untitled";
+  const authorVal = a.author || document.getElementById('authorInput').value || "Unknown";
+  // Backward-compat: older saved script reports used setting_period instead of place.
+  const placeVal = a.place || a.setting_period || '—';
+
+  document.getElementById('secA').innerHTML = `
+    <div class="report-head">
+      <div class="vital"><b>Title</b><span id="vitalTitle">${esc(titleVal)}</span></div>
+      <div class="vital"><b>Author</b><span id="vitalAuthor">${esc(authorVal)}</span></div>
+      <div class="vital"><b>Format</b>${esc(a.format || (type==='script'?'Feature':'Book'))}</div>
+      <div class="vital"><b>Genre</b>${esc(a.genre || '—')}</div>
+      <div class="vital"><b>Place</b>${esc(placeVal)}</div>
+      <div class="vital"><b>Page Count</b>~${pageCount.toLocaleString()} pages</div>
+      <div class="vital"><b>Date Read</b>${dateStr}</div>
+      <div class="vital"><b>Reader</b>AI Story Analyst</div>
+    </div>
+    <div class="section-title">Logline</div>
+    <div class="logline-text">${esc(a.logline || '')}</div>
+  `;
+}
+
+function renderSynopsis(text){
+  document.getElementById('secSynopsis').innerHTML = `
+    <div class="section-title">Synopsis</div>
+    <div class="body-text">${esc(text || '').split(/\n{2,}/).map(p=>`<p>${esc(p)}</p>`).join('')}</div>
+  `;
+}
+
+function renderCharacters(d, type){
+  const chars = (d && d.characters) || [];
+
+  document.getElementById('secChar').innerHTML = `
+    <div class="section-title">Character Breakdown</div>
+    ${chars.length ? `
+    <div class="char-list">
+      ${chars.map(c => `
+        <div class="char-block">
+          <div class="char-block-head">
+            <span class="char-block-name">${esc(c.name || 'Unnamed')}</span>
+            <span class="char-block-sep">/</span>
+            <span class="char-block-type">${esc(c.role || 'Supporting')}</span>
+            <span class="char-block-sep">/</span>
+            <span class="char-block-field"><b>Ethnicity</b>${esc(c.ethnicity || 'Any')}</span>
+            <span class="char-block-sep">/</span>
+            <span class="char-block-field"><b>Age</b>${esc(c.age || '/')}</span>
+          </div>
+          <div class="char-block-desc">${esc(c.description || '')}</div>
+        </div>
+      `).join('')}
+    </div>
+    ` : '<div class="saved-empty">No named characters were identified in the material.</div>'}
+  `;
+}
+
+function renderComments(b, type){
+  if(typeof b === 'string'){
+    // Book: single flowing essay.
+    document.getElementById('secB').innerHTML = `
+      <div class="section-title">Comments for Adaptation</div>
+      <div class="essay-text">${esc(b || '').split(/\n{2,}/).map(p => `<p>${esc(p)}</p>`).join('')}</div>
+    `;
+    return;
+  }
+
+  if(b && (b.characters || b.story_structure || b.dialogue || b.concept || b.overall)){
+    // Script: subheaded essay matching the sample's Characters / Story and Structure / Dialogue / Concept / Overall.
+    const sections = [
+      ['Characters', b.characters],
+      ['Story and Structure', b.story_structure],
+      ['Dialogue', b.dialogue],
+      ['Concept', b.concept],
+      ['Overall', b.overall]
+    ];
+    document.getElementById('secB').innerHTML = `
+      <div class="section-title">Comments</div>
+      ${sections.map(([label, text]) => text ? `
+        <div class="analysis-block"><h4>${esc(label)}</h4><div class="essay-text">${esc(text).split(/\n{2,}/).map(p => `<p>${esc(p)}</p>`).join('')}</div></div>
+      ` : '').join('')}
+    `;
+    return;
+  }
+
+  // Legacy fallback: older saved script reports used this structured shape.
+  document.getElementById('secB').innerHTML = `
+    <div class="section-title">Comments &amp; Analysis</div>
+    <div class="analysis-block"><h4>Premise</h4><p>${esc(b.premise_notes||'')}</p></div>
+    <div class="analysis-block"><h4>Structure</h4><p>${esc(b.structure_notes||'')}</p></div>
+    <div class="analysis-block"><h4>Characters</h4><p>${esc(b.character_notes||'')}</p></div>
+    <div class="analysis-block"><h4>Dialogue</h4><p>${esc(b.dialogue_notes||'')}</p></div>
+    <div class="analysis-block"><h4>Tone</h4><p>${esc(b.tone_notes||'')}</p></div>
+    <div class="analysis-block"><h4>Marketability</h4><p>${esc(b.marketability||'')} <span style="color:var(--ink-soft);">Target: ${esc(b.target_audience||'—')}</span></p>
+      <div class="tag-list">${(b.comparable_titles||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
+    </div>
+    <div class="analysis-block"><h4>Strengths</h4><ul class="plain">${(b.strengths||[]).map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>
+    <div class="analysis-block"><h4>Weaknesses</h4><ul class="plain">${(b.weaknesses||[]).map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>
+  `;
+}
+
+function renderRatings(c, type){
+  const r = c.ratings || {};
+  const verdict = c.verdict || 'Consider';
+  const budget = c.budget || {};
+
+  // Legacy fallback: older saved script reports used this 6-category shape without Budget.
+  if(r.premise !== undefined && r.characterization === undefined){
+    const rows = [['Premise','premise'],['Story','story'],['Structure','structure'],['Characters','characters'],['Dialogue','dialogue'],['Originality','originality']];
+    document.getElementById('secC').innerHTML = `
+      <div class="section-title">Ratings</div>
+      <table class="ratings-table">
+        ${rows.map(([label,key])=>`<tr><td>${label}</td><td><span class="rate-pill rate-${esc(r[key]||'Fair')}">${esc(r[key]||'Fair')}</span></td></tr>`).join('')}
+      </table>
+      <div class="stamp-zone">
+        <div class="stamp stamp-${esc(verdict)}" data-sub="Reader's Verdict">${esc(verdict)}</div>
+      </div>
+      <div class="verdict-rationale">${esc(c.verdict_rationale||'')}</div>
+    `;
+    return;
+  }
+
+  const settingLabel = type === 'script' ? 'Setting' : 'Setting/Production';
+  const settingKey = (r.setting !== undefined) ? 'setting' : 'setting_production';
+  const rows = [['Characterization','characterization'],['Dialogue','dialogue'],['Story Line','story_line'],[settingLabel, settingKey],['Structure','structure']];
+  document.getElementById('secC').innerHTML = `
+    <div class="section-title">Ratings</div>
+    <table class="ratings-table">
+      ${rows.map(([label,key])=>`<tr><td>${label}</td><td><span class="rate-pill rate-${esc(r[key]||'Fair')}">${esc(r[key]||'Fair')}</span></td></tr>`).join('')}
+      <tr><td>Budget</td><td><span class="budget-pill budget-${esc(budget.level||'Medium')}">${esc(budget.level||'Medium')}</span></td></tr>
+    </table>
+    ${budget.note ? `<div class="budget-note">Budget estimate is speculative (based on apparent story scope, not real production data): ${esc(budget.note)}</div>` : ''}
+    <div class="stamp-zone">
+      <div class="stamp stamp-${esc(verdict)}" data-sub="Submission">${esc(verdict)}</div>
+    </div>
+    <div class="verdict-rationale">${esc(c.verdict_rationale||'')}</div>
+  `;
+}
+
+function buildReportHTML(data){
+  // All styles inline so formatting survives copy-paste into Word / Google Docs.
+  const a = data.partA || {};
+  const b = data.partB || {};
+  const c = data.partC || {};
+  const r = c.ratings || {};
+  const chars = (data.partD && data.partD.characters) || [];
+  const h2 = 'font-family:Courier New,monospace;font-size:11pt;letter-spacing:2px;text-transform:uppercase;color:#3c4a54;border-bottom:1px solid #999;padding-bottom:4px;margin:24px 0 10px;';
+  const p = 'font-family:Georgia,serif;font-size:11pt;line-height:1.7;color:#222;margin:0 0 10px;';
+  const label = 'font-family:Courier New,monospace;font-size:11pt;font-weight:bold;text-transform:uppercase;color:#555;';
+  const verdictColor = c.verdict === 'Recommend' ? '#2f5233' : c.verdict === 'Pass' ? '#8c2f2f' : '#a9761f';
+  const placeVal = a.place || a.setting_period || '';
+
+  let html = `<div style="font-family:Georgia,serif;color:#222;max-width:700px;">`;
+  html += `<h1 style="font-family:Courier New,monospace;font-size:22px;letter-spacing:1px;text-transform:uppercase;margin:0 0 4px;color:#111;">${esc(data.title || 'Untitled')}</h1>`;
+  html += `<p style="${p}"><span style="${label}">Author:</span> ${esc(data.author || 'Unknown')} &nbsp;·&nbsp; <span style="${label}">Format:</span> ${esc(a.format || '')} &nbsp;·&nbsp; <span style="${label}">Genre:</span> ${esc(a.genre || '')}<br>`;
+  html += `<span style="${label}">Place:</span> ${esc(placeVal)} &nbsp;·&nbsp; <span style="${label}">Page Count:</span> ~${esc(String(data.pageCount || '?'))} pages &nbsp;·&nbsp; <span style="${label}">Date Read:</span> ${data.dateISO ? new Date(data.dateISO).toLocaleDateString() : ''}</p>`;
+
+  html += `<h2 style="${h2}">Logline</h2><p style="${p}font-style:italic;border-left:3px solid #8c2f2f;padding-left:12px;">${esc(a.logline || '')}</p>`;
+
+  html += `<h2 style="${h2}">Synopsis</h2>`;
+  (a.synopsis || '').split(/\n{2,}/).forEach(par => {
+    if(par.trim()) html += `<p style="${p}">${esc(par)}</p>`;
+  });
+
+  if(chars.length){
+    html += `<h2 style="${h2}">Character Breakdown</h2>`;
+    chars.forEach(ch => {
+      html += `<div style="margin-bottom:14px;padding-bottom:12px;border-bottom:1px dotted #ccc;">`;
+      html += `<p style="margin:0 0 4px;">`;
+      html += `<span style="font-family:Courier New,monospace;font-weight:bold;font-size:14px;text-transform:uppercase;">${esc(ch.name || 'Unnamed')}</span>`;
+      html += ` <span style="color:#bbb;">/</span> <span style="${label}">${esc(ch.role || 'Supporting')}</span>`;
+      html += ` <span style="color:#bbb;">/</span> <span style="${label}"><u>Ethnicity</u> ${esc(ch.ethnicity || 'Any')}</span>`;
+      html += ` <span style="color:#bbb;">/</span> <span style="${label}"><u>Age</u> ${esc(ch.age || '/')}</span>`;
+      html += `</p>`;
+      html += `<p style="${p}margin:0;">${esc(ch.description || '')}</p>`;
+      html += `</div>`;
+    });
+  }
+
+  if(typeof b === 'string'){
+    html += `<h2 style="${h2}">Comments for Adaptation</h2>`;
+    (b || '').split(/\n{2,}/).forEach(par => {
+      if(par.trim()) html += `<p style="${p}">${esc(par)}</p>`;
+    });
+  } else if(b && (b.characters || b.story_structure || b.dialogue || b.concept || b.overall)){
+    html += `<h2 style="${h2}">Comments</h2>`;
+    const sections = [['Characters', b.characters], ['Story and Structure', b.story_structure], ['Dialogue', b.dialogue], ['Concept', b.concept], ['Overall', b.overall]];
+    sections.forEach(([lbl, text]) => {
+      if(!text) return;
+      html += `<p style="${p}"><b style="${label}">${esc(lbl)}:</b></p>`;
+      text.split(/\n{2,}/).forEach(par => { if(par.trim()) html += `<p style="${p}">${esc(par)}</p>`; });
+    });
+  } else if(b){
+    html += `<h2 style="${h2}">Comments &amp; Analysis</h2>`;
+    const blocks = [
+      ['Premise', b.premise_notes], ['Structure', b.structure_notes], ['Characters', b.character_notes],
+      ['Dialogue', b.dialogue_notes], ['Tone', b.tone_notes],
+      ['Marketability', (b.marketability || '') + (b.target_audience ? ` (Target: ${b.target_audience})` : '')]
+    ];
+    blocks.forEach(([lbl, text]) => {
+      if(!text) return;
+      html += `<p style="${p}"><span style="${label}">${esc(lbl)}:</span> ${esc(text)}</p>`;
+    });
+    if(b.strengths && b.strengths.length){
+      html += `<p style="${p}margin-bottom:2px;"><span style="${label}">Strengths:</span></p><ul style="margin:0 0 10px;padding-left:22px;">`;
+      b.strengths.forEach(s => html += `<li style="${p}margin:0 0 3px;">${esc(s)}</li>`);
+      html += `</ul>`;
+    }
+    if(b.weaknesses && b.weaknesses.length){
+      html += `<p style="${p}margin-bottom:2px;"><span style="${label}">Weaknesses:</span></p><ul style="margin:0 0 10px;padding-left:22px;">`;
+      b.weaknesses.forEach(s => html += `<li style="${p}margin:0 0 3px;">${esc(s)}</li>`);
+      html += `</ul>`;
+    }
+  }
+
+  html += `<h2 style="${h2}">Ratings</h2><table style="border-collapse:collapse;width:60%;">`;
+  if(r.premise !== undefined && r.characterization === undefined){
+    // Legacy fallback (old saved script reports).
+    const rows = [['Premise','premise'],['Story','story'],['Structure','structure'],['Characters','characters'],['Dialogue','dialogue'],['Originality','originality']];
+    rows.forEach(([lbl, key]) => {
+      html += `<tr><td style="${label}padding:5px 4px;border-bottom:1px dotted #bbb;">${lbl}</td><td style="${p}padding:5px 4px;border-bottom:1px dotted #bbb;margin:0;">${esc(r[key] || 'Fair')}</td></tr>`;
+    });
+    html += `</table>`;
+  } else {
+    const settingKey = (r.setting !== undefined) ? 'setting' : 'setting_production';
+    const settingLabel = data.type === 'script' ? 'Setting' : 'Setting/Production';
+    const rows = [['Characterization','characterization'],['Dialogue','dialogue'],['Story Line','story_line'],[settingLabel, settingKey],['Structure','structure']];
+    rows.forEach(([lbl, key]) => {
+      html += `<tr><td style="${label}padding:5px 4px;border-bottom:1px dotted #bbb;">${lbl}</td><td style="${p}padding:5px 4px;border-bottom:1px dotted #bbb;margin:0;">${esc(r[key] || 'Fair')}</td></tr>`;
+    });
+    const budget = c.budget || {};
+    html += `<tr><td style="${label}padding:5px 4px;border-bottom:1px dotted #bbb;">Budget</td><td style="${p}padding:5px 4px;border-bottom:1px dotted #bbb;margin:0;">${esc(budget.level || 'Medium')}</td></tr>`;
+    html += `</table>`;
+    if(budget.note){
+      html += `<p style="${p}font-style:italic;font-size:11.5px;">Budget estimate is speculative (based on apparent story scope, not real production data): ${esc(budget.note)}</p>`;
+    }
+  }
+
+  html += `<h2 style="${h2}">Submission</h2>`;
+  html += `<p style="font-family:Courier New,monospace;font-size:22px;font-weight:bold;letter-spacing:3px;text-transform:uppercase;color:${verdictColor};margin:0 0 8px;">${esc(c.verdict || 'Consider')}</p>`;
+  html += `<p style="${p}font-style:italic;">${esc(c.verdict_rationale || '')}</p>`;
+  html += `</div>`;
+  return html;
+}
+
+function selectNodeContents(node){
+  const sel = window.getSelection();
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  sel.removeAllRanges();
+  sel.addRange(range);
+}
+
+function showFormattedPreview(){
+  if(!currentReportData){ setError("No report to export yet."); return; }
+  let overlay = document.getElementById('fmtOverlay');
+  if(overlay) overlay.remove();
+
+  overlay = document.createElement('div');
+  overlay.id = 'fmtOverlay';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(20,17,13,0.78);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;';
+  overlay.innerHTML = `
+    <div style="background:#fff;max-width:780px;width:100%;max-height:88vh;display:flex;flex-direction:column;border:1px solid #c9bd9a;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;background:#211c15;color:#f4efdf;font-family:'Courier Prime',monospace;font-size:11px;letter-spacing:.5px;flex-shrink:0;">
+        <span>Formatted Coverage Report</span>
+        <button id="closeFmtOverlay" style="background:none;border:1px solid #f4efdf;color:#f4efdf;padding:5px 12px;cursor:pointer;font-family:inherit;font-size:10px;letter-spacing:1px;text-transform:uppercase;">Close ✕</button>
+      </div>
+      <div style="padding:10px 16px;font-family:'Courier Prime',monospace;font-size:10.5px;color:#4b4436;background:#f4efdf;border-bottom:1px solid #c9bd9a;flex-shrink:0;">
+        Step 1: click "Select All Text" below. Step 2: press <b>Ctrl+C</b> (or <b>Cmd+C</b> on Mac) to copy it yourself. Step 3: paste into Google Docs or Word — formatting carries over. Print or save as PDF from there.
+      </div>
+      <div id="fmtContent" style="flex:1;overflow-y:auto;padding:28px 34px;background:#fff;user-select:text;"></div>
+      <div style="padding:12px 16px;border-top:1px solid #c9bd9a;background:#f4efdf;flex-shrink:0;">
+        <button id="selectFmtBtn" class="pill-btn" style="width:100%;padding:11px;">Select All Text</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  const content = document.getElementById('fmtContent');
+  content.innerHTML = buildReportHTML(currentReportData);
+
+  document.getElementById('closeFmtOverlay').addEventListener('click', () => overlay.remove());
+  document.getElementById('selectFmtBtn').addEventListener('click', () => {
+    selectNodeContents(content);
+    const btn = document.getElementById('selectFmtBtn');
+    btn.textContent = 'Selected — now press Ctrl+C (or Cmd+C on Mac)';
+    setTimeout(() => { btn.textContent = 'Select All Text'; }, 3500);
+  });
+}
+
+function buildReportPlainText(data){
+  const a = data.partA || {}, b = data.partB || {}, c = data.partC || {}, r = c.ratings || {};
+  const chars = (data.partD && data.partD.characters) || [];
+  const lines = [];
+  lines.push(data.title || 'Untitled', '');
+  lines.push(`Author: ${data.author || 'Unknown'}`);
+  lines.push(`Format: ${a.format || ''}    Genre: ${a.genre || ''}`);
+  lines.push(`Place: ${a.place || a.setting_period || ''}    Page Count: ~${data.pageCount || '?'} pages    Date Read: ${data.dateISO ? new Date(data.dateISO).toLocaleDateString() : ''}`, '');
+  lines.push('LOGLINE', a.logline || '', '');
+  lines.push('SYNOPSIS', a.synopsis || '', '');
+  if(chars.length){
+    lines.push('CHARACTER BREAKDOWN');
+    chars.forEach(ch => {
+      lines.push(`${ch.name || 'Unnamed'} — Type: ${ch.role || 'Supporting'} — Ethnicity: ${ch.ethnicity || 'Any'} — Age: ${ch.age || '/'}`);
+      lines.push(ch.description || '', '');
+    });
+  }
+  if(typeof b === 'string'){
+    lines.push('COMMENTS FOR ADAPTATION', b, '');
+  } else if(b && (b.characters || b.story_structure || b.dialogue || b.concept || b.overall)){
+    lines.push('COMMENTS');
+    [['Characters', b.characters], ['Story and Structure', b.story_structure], ['Dialogue', b.dialogue], ['Concept', b.concept], ['Overall', b.overall]]
+      .forEach(([lbl, txt]) => { if(txt) lines.push(lbl + ':', txt, ''); });
+  } else if(b){
+    lines.push('COMMENTS & ANALYSIS');
+    [['Premise', b.premise_notes], ['Structure', b.structure_notes], ['Characters', b.character_notes], ['Dialogue', b.dialogue_notes], ['Tone', b.tone_notes], ['Marketability', b.marketability]]
+      .forEach(([lbl, txt]) => { if(txt) lines.push(`${lbl}: ${txt}`); });
+    lines.push('');
+  }
+  lines.push('RATINGS');
+  const settingKey = (r.setting !== undefined) ? 'setting' : 'setting_production';
+  [['Characterization','characterization'],['Dialogue','dialogue'],['Story Line','story_line'],[data.type === 'script' ? 'Setting' : 'Setting/Production', settingKey],['Structure','structure']]
+    .forEach(([lbl, key]) => lines.push(`${lbl}: ${r[key] || 'Fair'}`));
+  if(c.budget) lines.push(`Budget: ${c.budget.level || 'Medium'}${c.budget.note ? ' (' + c.budget.note + ')' : ''}`);
+  lines.push('', `SUBMISSION: ${(c.verdict || 'Consider').toUpperCase()}`, c.verdict_rationale || '');
+  return lines.join('\n');
+}
+
+async function exportToGoogleDocs(){
+  if(!currentReportData){ setError("No report to export yet."); return; }
+  if(PROXY_URL || localStorage.getItem('coverage_tool_api_key')){
+    setError("Google Docs export needs your Claude.ai account's Google Drive connection, so it only works when running inside Claude.ai — not in this self-hosted/proxy mode.");
+    return;
+  }
+
+  const btn = document.getElementById('exportDocsBtn');
+  const origLabel = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Creating in Google Docs...';
+  setError("");
+
+  try{
+    const content = buildReportPlainText(currentReportData);
+    const resp = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 1000,
+        messages: [{
+          role: "user",
+          content: `Create a new Google Doc titled "${currentReportData.title || 'Untitled'} — Coverage" containing exactly the following content (preserve the section breaks as paragraphs/headings where sensible). Once created, reply with its shareable Google Docs link.\n\n${content}`
+        }],
+        mcp_servers: [{ type: "url", url: "https://drivemcp.googleapis.com/mcp/v1", name: "google-drive" }]
+      })
+    });
+    const data = await resp.json();
+    if(data.error) throw new Error(data.error.message || "Request failed");
+
+    const textBlocks = (data.content || []).filter(b => b.type === "text").map(b => b.text).join("\n");
+    const urlMatch = textBlocks.match(/https:\/\/docs\.google\.com\/document\/d\/[^\s)]+/);
+
+    if(urlMatch){
+      showTextPreview(
+        `Created in Google Docs`,
+        urlMatch[0],
+        'Your coverage report was created in Google Docs. Click the link below to open it, or select and copy the URL.'
+      );
+      const linkEl = document.createElement('a');
+      linkEl.href = urlMatch[0];
+      linkEl.target = '_blank';
+      linkEl.rel = 'noopener';
+      linkEl.textContent = 'Open the Google Doc →';
+      linkEl.style.cssText = 'display:block;margin:0 16px 14px;font-family:"Courier Prime",monospace;font-size:12px;color:var(--steel);';
+      document.getElementById('textOverlayArea').after(linkEl);
+    } else {
+      showTextPreview(
+        'Google Docs export result',
+        textBlocks || "No response text came back — the Drive connector may not support creating new documents.",
+        'This is Claude\'s response to the export request. If it didn\'t create a doc, use Export Formatted Report and paste into Docs manually instead.'
+      );
+    }
+  }catch(e){
+    setError('Could not export to Google Docs: ' + e.message);
+  }finally{
+    btn.disabled = false;
+    btn.textContent = origLabel;
+  }
+}
+
+function addReportActions(){
+  const el = document.createElement('div');
+  el.className = 'report-actions';
+  el.id = 'reportActions';
+  el.innerHTML = `
+    <button class="pill-btn" id="exportFmtBtn" style="padding:10px 18px;">Export Formatted Report</button>
+    <button class="pill-btn" id="exportDocsBtn" style="padding:10px 18px;">Export to Google Docs</button>
+  `;
+  document.getElementById('reportContent').appendChild(el);
+  document.getElementById('exportFmtBtn').addEventListener('click', showFormattedPreview);
+  document.getElementById('exportDocsBtn').addEventListener('click', exportToGoogleDocs);
+
+  let tip = document.getElementById('printTip');
+  if(!tip){
+    tip = document.createElement('div');
+    tip.id = 'printTip';
+    tip.className = 'save-note';
+    tip.style.marginTop = '8px';
+    tip.textContent = "To print or save as PDF: Export Formatted Report → Copy → paste into Google Docs or Word → print from there. (Direct printing isn't possible from inside this window.) Google Docs export requires this tool to be running inside Claude.ai with Google Drive connected in your account.";
+    document.getElementById('reportContent').appendChild(tip);
+  }
+}
+
+function showTextPreview(title, text, instructions){
+  let overlay = document.getElementById('textOverlay');
+  if(overlay) overlay.remove();
+  overlay = document.createElement('div');
+  overlay.id = 'textOverlay';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(20,17,13,0.78);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;';
+  overlay.innerHTML = `
+    <div style="background:#f4efdf;max-width:700px;width:100%;max-height:80vh;display:flex;flex-direction:column;border:1px solid #c9bd9a;">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:#211c15;color:#f4efdf;font-family:'Courier Prime',monospace;font-size:11px;letter-spacing:.5px;">
+        <span>${esc(title)}</span>
+        <button id="closeTextOverlay" style="background:none;border:1px solid #f4efdf;color:#f4efdf;padding:5px 12px;cursor:pointer;font-family:inherit;font-size:10px;letter-spacing:1px;text-transform:uppercase;">Close ✕</button>
+      </div>
+      <div style="padding:12px 16px 0;font-family:'Courier Prime',monospace;font-size:10.5px;color:#4b4436;">${esc(instructions || 'Click "Select All", copy it (Ctrl/Cmd+C), then paste into a new text file and save it with a .json extension.')}</div>
+      <textarea id="textOverlayArea" readonly style="flex:1;margin:12px 16px;padding:10px;font-family:monospace;font-size:11px;border:1px solid #c9bd9a;resize:none;min-height:260px;"></textarea>
+      <div style="padding:0 16px 16px;">
+        <button id="selectAllTextBtn" class="pill-btn" style="width:100%;">Select All Text</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  const area = document.getElementById('textOverlayArea');
+  area.value = text;
+  document.getElementById('closeTextOverlay').addEventListener('click', () => overlay.remove());
+  document.getElementById('selectAllTextBtn').addEventListener('click', () => { area.focus(); area.select(); });
+}
+
+async function exportLibrary(){
+  const btn = document.getElementById('exportLibBtn');
+  btn.disabled = true;
+  const orig = btn.textContent;
+  btn.textContent = 'Preparing...';
+  try{
+    const idx = await getIndex();
+    const full = [];
+    for(const entry of idx){
+      const rep = await loadReportFromStorage(entry.id);
+      if(rep) full.push(rep);
+    }
+    const jsonText = JSON.stringify({ exportedAt: new Date().toISOString(), reports: full }, null, 2);
+    showTextPreview('Library Backup — copy this text to a .json file', jsonText);
+  }catch(e){
+    setError('Could not prepare backup: ' + e.message);
+  }finally{
+    btn.disabled = false;
+    btn.textContent = orig;
+  }
+}
+
+async function importLibrary(file){
+  try{
+    const text = await file.text();
+    const parsed = JSON.parse(text);
+    const reports = Array.isArray(parsed) ? parsed : (parsed.reports || []);
+    if(!reports.length){
+      setError('That file did not contain any saved coverage.');
+      return;
+    }
+    for(const rep of reports){
+      rep.id = null; // assign fresh ids to avoid collisions
+      await saveReportToStorage(rep);
+    }
+    await refreshSavedList();
+    setStatus(`Restored ${reports.length} saved report(s).`, false);
+  }catch(e){
+    setError('Could not read that backup file: ' + e.message);
+  }
+}
+
+document.getElementById('exportLibBtn').addEventListener('click', exportLibrary);
+document.getElementById('importLibInput').addEventListener('change', (e) => {
+  if(e.target.files[0]){
+    importLibrary(e.target.files[0]);
+    e.target.value = '';
+  }
+});
+
+const existingKey = localStorage.getItem('coverage_tool_api_key');
+if(existingKey){
+  document.getElementById('apiKeyInput').value = existingKey;
+}
+document.getElementById('saveApiKeyBtn').addEventListener('click', () => {
+  const val = document.getElementById('apiKeyInput').value.trim();
+  const btn = document.getElementById('saveApiKeyBtn');
+  if(val){
+    localStorage.setItem('coverage_tool_api_key', val);
+    btn.textContent = 'Saved ✓';
+  } else {
+    localStorage.removeItem('coverage_tool_api_key');
+    btn.textContent = 'Cleared';
+  }
+  setTimeout(() => { btn.textContent = 'Save Key'; }, 1500);
+});
+
+const existingAccessCode = localStorage.getItem('coverage_tool_access_code');
+if(existingAccessCode){
+  document.getElementById('accessCodeInput').value = existingAccessCode;
+}
+document.getElementById('saveAccessCodeBtn').addEventListener('click', () => {
+  const val = document.getElementById('accessCodeInput').value.trim();
+  const btn = document.getElementById('saveAccessCodeBtn');
+  if(val){
+    localStorage.setItem('coverage_tool_access_code', val);
+    btn.textContent = 'Saved ✓';
+  } else {
+    localStorage.removeItem('coverage_tool_access_code');
+    btn.textContent = 'Cleared';
+  }
+  setTimeout(() => { btn.textContent = 'Save Code'; }, 1500);
+});
+
+refreshSavedList();
+
+</script>
+</body>
+</html>
