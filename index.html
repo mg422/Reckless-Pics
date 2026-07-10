@@ -4,377 +4,405 @@
 <meta charset="UTF-8">
 <title>Reader's Desk — Coverage Generator</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,600;9..144,700;9..144,900&family=Source+Serif+4:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 <style>
   :root{
-    --paper:#e6dfc8;
-    --paper-dark:#dcd3b4;
-    --card:#f4efdf;
-    --ink:#211c15;
-    --ink-soft:#4b4436;
-    --rule:#c9bd9a;
-    --steel:#3c4a54;
-    --oxblood:#8c2f2f;
-    --forest:#2f5233;
-    --amber:#a9761f;
+    --page-bg:#F3F8FC;
+    --sidebar-bg:#E9F3FB;
+    --panel-bg:#FFFFFF;
+    --card:#FFFFFF;
+    --ink:#182335;
+    --text:#182335;
+    --text-soft:#647389;
+    --rule:#D9E7F2;
+    --rule-strong:#C3DCEE;
+    --blue:#3C8FD6;
+    --blue-deep:#2B6FAE;
+    --blue-pale:#E9F3FB;
+    --yellow:#F3C64B;
+    --yellow-deep:#B98A16;
+    --crimson:#D6534F;
+    --amber:#E2971E;
+    --emerald:#1E9A63;
+    --steelblue:#3C8FD6;
+    --radius:16px;
+    --radius-sm:9px;
   }
   *{box-sizing:border-box;}
   html,body{margin:0;padding:0;}
   body{
-    background:
-      radial-gradient(ellipse at 20% -10%, rgba(255,255,255,0.25), transparent 40%),
-      repeating-linear-gradient(0deg, rgba(0,0,0,0.015) 0px, rgba(0,0,0,0.015) 1px, transparent 1px, transparent 3px),
-      var(--paper);
-    color:var(--ink);
-    font-family:'Lora', Georgia, serif;
-    padding:28px 20px 60px;
+    background:linear-gradient(180deg, #F6FAFD 0%, var(--page-bg) 340px);
+    color:var(--text);
+    font-family:'Source Serif 4', Georgia, serif;
     min-height:100vh;
   }
-  .wrap{max-width:1180px;margin:0 auto;}
 
-  /* Letterhead */
-  .letterhead{
-    display:flex;align-items:baseline;justify-content:space-between;
-    border-bottom:3px double var(--ink);
-    padding-bottom:10px;margin-bottom:26px;flex-wrap:wrap;gap:8px;
+  /* App shell */
+  .app-shell{display:flex;align-items:stretch;min-height:100vh;}
+  .sidebar{
+    width:388px;flex-shrink:0;
+    background:linear-gradient(165deg, #EFF7FC 0%, var(--sidebar-bg) 60%);
+    border-right:1px solid var(--rule-strong);
+    box-shadow:2px 0 18px rgba(24,35,53,0.05);
+    padding:34px 26px 44px;
+    display:flex;flex-direction:column;gap:30px;
+    position:relative;z-index:1;
   }
-  .letterhead h1{
-    font-family:'Courier Prime', monospace;
-    font-weight:700;
-    font-size:22px;
-    letter-spacing:2px;
-    text-transform:uppercase;
-    margin:0;
+  .main-area{
+    flex:1;min-width:0;
+    padding:52px 48px;
+    display:flex;justify-content:center;
   }
-  .letterhead .dept{
-    font-family:'Courier Prime', monospace;
-    font-size:11px;
-    letter-spacing:1.5px;
-    text-transform:uppercase;
-    color:var(--ink-soft);
-  }
-
-  .grid{
-    display:grid;
-    grid-template-columns:340px 1fr;
-    gap:26px;
-    align-items:start;
-  }
-  @media (max-width:880px){
-    .grid{grid-template-columns:1fr;}
+  @media (max-width:920px){
+    .app-shell{flex-direction:column;}
+    .sidebar{width:100%;border-right:none;border-bottom:1px solid var(--rule-strong);}
+    .main-area{padding:30px 18px;}
   }
 
-  /* Intake folder */
+  /* Brand */
+  .brand{display:flex;align-items:center;gap:14px;padding-bottom:22px;border-bottom:1px solid var(--rule-strong);}
+  .brand-mark{
+    width:46px;height:46px;flex-shrink:0;border-radius:11px;
+    background:var(--yellow);color:var(--ink);
+    font-family:'Fraunces',serif;font-weight:700;font-size:18px;letter-spacing:-.5px;
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 3px 10px rgba(243,198,75,0.45);
+  }
+  .brand-text h1{
+    font-family:'Fraunces',serif;font-weight:600;font-size:19px;
+    color:var(--ink);margin:0;letter-spacing:.1px;
+  }
+  .brand-sub{
+    font-family:'Inter',sans-serif;font-weight:600;font-size:10px;
+    letter-spacing:1.6px;text-transform:uppercase;color:var(--text-soft);
+  }
+
+  /* Sidebar panels */
   .folder{
     position:relative;
-    background:var(--card);
+    background:var(--panel-bg);
     border:1px solid var(--rule);
-    box-shadow:3px 4px 0 rgba(0,0,0,0.08);
-    padding:22px 20px 20px;
+    border-radius:var(--radius);
+    padding:26px 22px 24px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.9), 0 2px 4px rgba(24,35,53,0.05), 0 12px 26px rgba(24,35,53,0.09);
   }
   .folder::before{
     content:attr(data-tab);
-    position:absolute;
-    top:-14px;left:18px;
-    background:var(--steel);
-    color:#f4efdf;
-    font-family:'Courier Prime', monospace;
-    font-size:11px;
-    letter-spacing:2px;
-    padding:4px 10px;
-    box-shadow:2px 2px 0 rgba(0,0,0,0.15);
+    position:absolute;top:-11px;left:20px;
+    background:var(--blue);color:#fff;
+    font-family:'Inter',sans-serif;font-weight:700;font-size:10px;
+    letter-spacing:1.6px;text-transform:uppercase;
+    padding:4px 11px;border-radius:6px;
+    box-shadow:0 3px 8px rgba(60,143,214,0.35);
   }
   .field-label{
-    font-family:'Courier Prime', monospace;
-    font-size:11px;
-    letter-spacing:1.5px;
-    text-transform:uppercase;
-    color:var(--ink-soft);
-    display:block;
-    margin:16px 0 6px;
+    font-family:'Inter',sans-serif;font-weight:600;
+    font-size:10.5px;letter-spacing:1.1px;text-transform:uppercase;
+    color:var(--text-soft);
+    display:block;margin:20px 0 8px;
   }
-  .field-label:first-of-type{margin-top:4px;}
-  input[type=text], textarea{
+  .field-label:first-of-type{margin-top:6px;}
+  input[type=text], input[type=password], textarea{
     width:100%;
-    font-family:'Lora', serif;
-    font-size:14px;
+    font-family:'Inter',sans-serif;font-size:13.5px;
     color:var(--ink);
-    background:#fffdf6;
-    border:1px solid var(--rule);
-    padding:9px 10px;
+    background:var(--blue-pale);
+    border:1px solid var(--rule-strong);
+    border-radius:var(--radius-sm);
+    padding:11px 13px;
     resize:vertical;
+    box-shadow:inset 0 1px 3px rgba(24,35,53,0.07);
+    transition:border-color .15s,box-shadow .15s;
   }
-  input[type=text]:focus, textarea:focus, button:focus-visible, .pill-btn:focus-visible{
-    outline:2px solid var(--steel);
+  input[type=text]::placeholder, input[type=password]::placeholder, textarea::placeholder{color:#8FA2B8;}
+  input:focus, textarea:focus, button:focus-visible, .pill-btn:focus-visible{
+    outline:2px solid var(--blue);
     outline-offset:2px;
   }
-  textarea{min-height:120px;line-height:1.5;}
+  textarea{min-height:120px;line-height:1.55;}
 
-  .type-toggle{display:flex;gap:0;border:1px solid var(--rule);width:fit-content;}
-  .type-toggle button{
-    font-family:'Courier Prime', monospace;
-    font-size:11px;
-    letter-spacing:1px;
-    text-transform:uppercase;
-    padding:7px 12px;
-    background:#fffdf6;
-    border:none;
-    border-right:1px solid var(--rule);
-    cursor:pointer;
-    color:var(--ink-soft);
+  .type-toggle{
+    display:flex;gap:0;
+    background:var(--blue-pale);border:1px solid var(--rule-strong);border-radius:var(--radius-sm);
+    padding:3px;width:fit-content;
   }
-  .type-toggle button:last-child{border-right:none;}
-  .type-toggle button.active{background:var(--steel);color:#f4efdf;}
+  .type-toggle button{
+    font-family:'Inter',sans-serif;font-weight:600;
+    font-size:11px;letter-spacing:.4px;text-transform:uppercase;
+    padding:7px 14px;
+    background:none;border:none;border-radius:6px;
+    cursor:pointer;color:var(--text-soft);
+    transition:background .15s,color .15s;
+  }
+  .type-toggle button.active{background:linear-gradient(180deg,#4B9BE0,var(--blue));color:#fff;box-shadow:0 2px 6px rgba(60,143,214,0.4);}
 
   .filedrop{
-    margin-top:6px;
-    border:1.5px dashed var(--rule);
-    background:#fffdf6;
-    padding:16px 12px;
+    display:block;
+    margin:16px 0 20px;
+    border:1.5px dashed var(--rule-strong);
+    border-radius:var(--radius-sm);
+    background:var(--blue-pale);
+    padding:22px 14px;
     text-align:center;
-    font-family:'Courier Prime', monospace;
-    font-size:11px;
-    letter-spacing:0.5px;
-    color:var(--ink-soft);
+    font-family:'Inter',sans-serif;font-size:11.5px;
+    color:var(--text-soft);
     cursor:pointer;
-    transition:border-color .15s;
+    box-shadow:inset 0 1px 4px rgba(24,35,53,0.05);
+    transition:border-color .15s,background .15s,color .15s;
   }
-  .filedrop:hover{border-color:var(--steel);}
-  .filedrop.has-file{border-style:solid;color:var(--ink);}
-  .filedrop.drag-over{border-style:solid;border-color:var(--oxblood);background:var(--paper-dark);color:var(--ink);}
+  .filedrop:hover{border-color:var(--blue);color:var(--ink);}
+  .filedrop.has-file{border-style:solid;border-color:var(--blue);color:var(--ink);background:#DCEEFB;}
+  .filedrop.drag-over{border-style:solid;border-color:var(--yellow-deep);background:#FBF1D6;color:var(--ink);}
   .filedrop input{display:none;}
 
   .or-divider{
     display:flex;align-items:center;gap:10px;
-    margin:16px 0 2px;
-    font-family:'Courier Prime', monospace;
-    font-size:10px;letter-spacing:2px;color:var(--ink-soft);
+    margin:20px 0 6px;
+    font-family:'Inter',sans-serif;font-weight:600;
+    font-size:9.5px;letter-spacing:2px;color:var(--text-soft);
   }
-  .or-divider::before,.or-divider::after{content:"";flex:1;height:1px;background:var(--rule);}
+  .or-divider::before,.or-divider::after{content:"";flex:1;height:1px;background:var(--rule-strong);}
 
   .sample-link{
     background:none;border:none;
-    font-family:'Courier Prime', monospace;
-    font-size:11px;letter-spacing:.5px;
-    color:var(--steel);
-    text-decoration:underline;
-    cursor:pointer;padding:0;margin-top:10px;
+    font-family:'Inter',sans-serif;font-size:11.5px;
+    color:var(--blue-deep);
+    text-decoration:underline;text-underline-offset:2px;
+    cursor:pointer;padding:0;margin-top:12px;
   }
 
   .generate-btn{
-    margin-top:20px;width:100%;
-    font-family:'Courier Prime', monospace;
-    font-weight:700;
-    letter-spacing:2px;
-    text-transform:uppercase;
-    font-size:13px;
-    padding:13px;
-    background:var(--ink);
-    color:var(--paper);
-    border:none;
+    margin-top:24px;width:100%;
+    font-family:'Inter',sans-serif;font-weight:700;
+    letter-spacing:.3px;font-size:13.5px;
+    padding:15px;
+    background:linear-gradient(180deg,#4B9BE0,var(--blue));color:#fff;
+    border:none;border-radius:var(--radius-sm);
     cursor:pointer;
-    box-shadow:3px 3px 0 var(--oxblood);
-    transition:transform .08s;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.3), 0 4px 14px rgba(60,143,214,0.35);
+    transition:transform .1s,box-shadow .15s,background .15s;
   }
-  .generate-btn:hover:not(:disabled){transform:translate(-1px,-1px);}
-  .generate-btn:active:not(:disabled){transform:translate(1px,1px);box-shadow:1px 1px 0 var(--oxblood);}
-  .generate-btn:disabled{opacity:0.55;cursor:default;}
+  .generate-btn:hover:not(:disabled){transform:translateY(-1px);background:linear-gradient(180deg,#3E90D8,var(--blue-deep));box-shadow:inset 0 1px 0 rgba(255,255,255,0.3), 0 6px 20px rgba(60,143,214,0.48);}
+  .generate-btn:active:not(:disabled){transform:translateY(0);}
+  .generate-btn:disabled{opacity:0.4;cursor:default;box-shadow:none;}
 
   .status-line{
-    margin-top:12px;
-    font-family:'Courier Prime', monospace;
-    font-size:11.5px;
-    color:var(--ink-soft);
+    margin-top:14px;
+    font-family:'Inter',sans-serif;font-size:11.5px;
+    color:var(--text-soft);
     min-height:16px;
   }
-  .status-line.blink::after{content:"▌";animation:blink 1s step-start infinite;}
+  .status-line.blink::after{content:"▌";animation:blink 1s step-start infinite;color:var(--blue);}
   @keyframes blink{50%{opacity:0;}}
   .error-line{
-    margin-top:12px;
-    font-family:'Courier Prime', monospace;
-    font-size:11.5px;
-    color:var(--oxblood);
+    margin-top:14px;
+    font-family:'Inter',sans-serif;font-size:11.5px;
+    color:#C23A3A;
   }
 
-  /* Report page */
+  /* Report card */
   .report{
     background:var(--card);
     border:1px solid var(--rule);
-    box-shadow:4px 6px 0 rgba(0,0,0,0.10);
-    padding:34px 40px 40px;
-    min-height:420px;
+    border-radius:var(--radius);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,0.9), 0 2px 6px rgba(24,35,53,0.05), 0 22px 50px rgba(24,35,53,0.13);
+    padding:52px 58px 58px;
+    min-height:440px;
+    width:100%;max-width:820px;
     position:relative;
-    transform:rotate(0.2deg);
   }
+  @media (max-width:640px){ .report{padding:32px 22px;} }
+
   .report-empty{
     display:flex;flex-direction:column;align-items:center;justify-content:center;
-    min-height:400px;text-align:center;color:var(--ink-soft);
-    font-family:'Courier Prime', monospace;font-size:12px;letter-spacing:1px;
+    min-height:440px;text-align:center;
   }
-  .report-empty .big-glyph{font-size:34px;margin-bottom:12px;opacity:.5;}
+  .report-empty .big-glyph{font-size:30px;margin-bottom:18px;color:var(--yellow-deep);}
+  .empty-title{font-family:'Fraunces',serif;font-weight:600;font-size:20px;color:var(--text);margin-bottom:10px;}
+  .empty-sub{font-family:'Inter',sans-serif;font-size:13px;color:var(--text-soft);max-width:280px;line-height:1.65;}
 
   .report-head{
-    display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;
-    border-bottom:1px solid var(--ink);
-    padding-bottom:14px;margin-bottom:20px;
+    display:grid;grid-template-columns:1fr 1fr;gap:11px 30px;
+    border-bottom:2px solid var(--ink);
+    padding-bottom:22px;margin-bottom:30px;
   }
-  .vital{font-family:'Courier Prime', monospace;font-size:12px;}
-  .vital b{letter-spacing:1px;color:var(--ink-soft);font-weight:700;text-transform:uppercase;font-size:10.5px;display:inline-block;min-width:88px;}
+  .vital{font-family:'Inter',sans-serif;font-size:13px;color:var(--text);}
+  .vital b{
+    letter-spacing:.8px;color:var(--text-soft);font-weight:700;text-transform:uppercase;
+    font-size:10px;display:inline-block;min-width:96px;font-family:'IBM Plex Mono',monospace;
+  }
 
   .section-title{
-    font-family:'Courier Prime', monospace;
-    font-size:12px;letter-spacing:2.5px;text-transform:uppercase;
-    color:var(--steel);
-    margin:26px 0 8px;
-    padding-bottom:4px;
-    border-bottom:1px solid var(--rule);
+    font-family:'Fraunces',serif;font-weight:600;
+    font-size:16.5px;letter-spacing:.1px;
+    color:var(--ink);
+    margin:36px 0 14px;
+    padding-bottom:8px;
+    border-bottom:2px solid var(--blue);
+    display:inline-block;
   }
   .logline-text{
-    font-style:italic;font-size:16px;line-height:1.5;
-    padding-left:14px;border-left:3px solid var(--oxblood);
+    font-family:'Source Serif 4',serif;font-style:italic;font-size:17px;line-height:1.55;
+    padding-left:16px;border-left:3px solid var(--yellow);color:var(--text);
   }
-  .body-text{font-size:14.5px;line-height:1.75;color:var(--ink);white-space:pre-wrap;}
-  .body-text p{margin:0 0 10px;}
+  .body-text{font-family:'Source Serif 4',serif;font-size:14.5px;line-height:1.8;color:var(--text);white-space:pre-wrap;}
+  .body-text p{margin:0 0 13px;}
 
   .chapter-list{list-style:none;padding:0;margin:0;}
-  .chapter-list li{padding:8px 0;border-bottom:1px dotted var(--rule);font-size:14px;line-height:1.6;}
-  .chapter-list b{font-family:'Courier Prime', monospace;font-size:11px;color:var(--ink-soft);display:block;margin-bottom:2px;letter-spacing:.5px;}
+  .chapter-list li{padding:10px 0;border-bottom:1px dotted var(--rule);font-family:'Source Serif 4',serif;font-size:14px;line-height:1.65;}
+  .chapter-list b{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-soft);display:block;margin-bottom:3px;letter-spacing:.4px;}
 
-  .analysis-block{margin-bottom:14px;}
+  .analysis-block{margin-bottom:20px;}
   .analysis-block h4{
-    font-family:'Courier Prime', monospace;font-size:11px;letter-spacing:1px;
-    text-transform:uppercase;color:var(--ink-soft);margin:0 0 4px;
+    font-family:'Inter',sans-serif;font-weight:700;font-size:11px;letter-spacing:1.2px;
+    text-transform:uppercase;color:var(--blue-deep);margin:0 0 7px;
   }
-  .analysis-block p{margin:0;font-size:14px;line-height:1.7;}
-  .tag-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+  .analysis-block p{margin:0;font-family:'Source Serif 4',serif;font-size:14px;line-height:1.75;color:var(--text);}
+  .tag-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px;}
   .tag{
-    font-family:'Courier Prime', monospace;font-size:10.5px;
-    border:1px solid var(--rule);padding:3px 8px;color:var(--ink-soft);
+    font-family:'IBM Plex Mono',monospace;font-size:10.5px;
+    background:var(--blue-pale);border:1px solid var(--rule-strong);border-radius:20px;
+    padding:4px 12px;color:var(--blue-deep);
+    box-shadow:0 1px 2px rgba(24,35,53,0.04);
   }
-  ul.plain{margin:4px 0 0;padding-left:18px;}
-  ul.plain li{font-size:14px;line-height:1.7;margin-bottom:3px;}
+  ul.plain{margin:6px 0 0;padding-left:20px;}
+  ul.plain li{font-family:'Source Serif 4',serif;font-size:14px;line-height:1.75;margin-bottom:4px;color:var(--text);}
 
   /* Ratings grid */
-  .ratings-table{width:100%;border-collapse:collapse;margin-top:6px;}
-  .ratings-table td{padding:7px 4px;border-bottom:1px dotted var(--rule);font-size:13px;}
+  .ratings-table{width:100%;border-collapse:collapse;margin-top:8px;}
+  .ratings-table td{padding:11px 6px;border-bottom:1px solid var(--rule);font-size:13px;}
   .ratings-table td:first-child{
-    font-family:'Courier Prime', monospace;font-size:11px;
-    letter-spacing:1px;text-transform:uppercase;color:var(--ink-soft);
-    width:38%;
+    font-family:'Inter',sans-serif;font-weight:600;font-size:12px;
+    letter-spacing:.2px;color:var(--text);width:38%;
   }
   .rate-pill{
-    display:inline-block;font-family:'Courier Prime', monospace;font-size:10.5px;
-    letter-spacing:1px;text-transform:uppercase;padding:3px 9px;
-    border:1px solid currentColor;
+    display:inline-block;font-family:'Inter',sans-serif;font-weight:600;font-size:11px;
+    letter-spacing:.2px;padding:4px 13px;border-radius:20px;color:#fff;
+    box-shadow:0 2px 5px rgba(24,35,53,0.16);
   }
-  .rate-Excellent{color:var(--forest);}
-  .rate-Good{color:var(--steel);}
-  .rate-Fair{color:var(--amber);}
-  .rate-Poor{color:var(--oxblood);}
+  .rate-Excellent{background:var(--emerald);}
+  .rate-Good{background:var(--steelblue);}
+  .rate-Fair{background:var(--amber);}
+  .rate-Poor{background:var(--crimson);}
 
-  /* Stamp */
-  .stamp-zone{display:flex;justify-content:flex-end;margin-top:30px;}
+  /* Stamp — signature element */
+  .stamp-zone{display:flex;justify-content:flex-end;margin-top:38px;}
   .stamp{
-    font-family:'Courier Prime', monospace;
-    font-weight:700;
-    font-size:26px;
-    letter-spacing:4px;
-    text-transform:uppercase;
-    padding:14px 22px;
-    border:4px double currentColor;
-    border-radius:4px;
-    transform:rotate(-7deg) scale(0);
-    mix-blend-mode:multiply;
+    font-family:'Fraunces',serif;font-weight:700;
+    font-size:27px;letter-spacing:2px;text-transform:uppercase;
+    padding:17px 28px;
+    color:#fff;border-radius:9px;
+    transform:rotate(-6deg) scale(0);
+    box-shadow:0 10px 24px rgba(24,35,53,0.22);
     opacity:0;
-    animation:stampIn .45s cubic-bezier(.2,1.4,.4,1) forwards;
+    animation:stampIn .5s cubic-bezier(.2,1.4,.4,1) forwards;
+    position:relative;
+  }
+  .stamp::before{
+    content:"";position:absolute;inset:6px;
+    border:2px solid rgba(255,255,255,0.35);border-radius:4px;
+    pointer-events:none;
   }
   .stamp::after{
-    content:attr(data-sub);
-    display:block;
-    font-size:9.5px;letter-spacing:2px;text-align:center;margin-top:4px;
+    content:attr(data-sub);display:block;
+    font-family:'Inter',sans-serif;font-weight:600;
+    font-size:9.5px;letter-spacing:2px;text-align:center;margin-top:6px;
+    color:rgba(255,255,255,0.78);text-transform:uppercase;
   }
-  .stamp-Pass{color:var(--oxblood);}
-  .stamp-Consider{color:var(--amber);}
-  .stamp-Recommend{color:var(--forest);}
+  .stamp-Pass{background:var(--crimson);}
+  .stamp-Consider{background:var(--amber);}
+  .stamp-Recommend{background:var(--emerald);}
   @keyframes stampIn{
-    0%{transform:rotate(-7deg) scale(2.2);opacity:0;}
-    60%{transform:rotate(-7deg) scale(0.92);opacity:1;}
-    100%{transform:rotate(-7deg) scale(1);opacity:1;}
+    0%{transform:rotate(-6deg) scale(2.2);opacity:0;}
+    60%{transform:rotate(-6deg) scale(0.94);opacity:1;}
+    100%{transform:rotate(-6deg) scale(1);opacity:1;}
   }
   .verdict-rationale{
-    font-size:13.5px;font-style:italic;color:var(--ink-soft);
-    margin-top:10px;text-align:right;max-width:420px;margin-left:auto;
+    font-family:'Source Serif 4',serif;font-style:italic;font-size:13.5px;color:var(--text-soft);
+    margin-top:16px;text-align:right;max-width:420px;margin-left:auto;
   }
 
   .report-actions{
-    display:flex;gap:10px;margin-top:26px;padding-top:14px;border-top:1px solid var(--rule);
+    display:flex;gap:12px;flex-wrap:wrap;
+    margin-top:34px;padding-top:22px;border-top:1px solid var(--rule);
   }
   .pill-btn{
-    font-family:'Courier Prime', monospace;font-size:11px;letter-spacing:1px;
-    text-transform:uppercase;padding:8px 14px;background:none;
-    border:1px solid var(--ink);color:var(--ink);cursor:pointer;
+    font-family:'Inter',sans-serif;font-weight:600;font-size:12px;letter-spacing:.2px;
+    padding:10px 18px;background:none;
+    border:1.5px solid var(--blue);color:var(--blue-deep);cursor:pointer;
+    border-radius:var(--radius-sm);
+    transition:background .15s,color .15s,border-color .15s,box-shadow .15s,transform .1s;
   }
-  .pill-btn:hover{background:var(--ink);color:var(--paper);}
+  .pill-btn:hover{background:var(--blue);color:#fff;box-shadow:0 4px 12px rgba(60,143,214,0.3);transform:translateY(-1px);}
+  .folder .pill-btn{border-color:var(--rule-strong);color:var(--text-soft);}
+  .folder .pill-btn:hover{background:var(--blue);color:#fff;border-color:var(--blue);}
 
   .skeleton{
-    height:12px;background:linear-gradient(90deg,var(--rule),var(--paper-dark),var(--rule));
-    background-size:200% 100%;animation:shimmer 1.4s infinite;margin-bottom:8px;
+    height:13px;border-radius:4px;
+    background:linear-gradient(90deg,var(--rule),#F0F7FC,var(--rule));
+    background-size:200% 100%;animation:shimmer 1.4s infinite;margin-bottom:9px;
   }
   @keyframes shimmer{0%{background-position:200% 0;}100%{background-position:-200% 0;}}
 
   /* Saved library panel */
-  .saved-panel{margin-top:26px;}
-  .saved-list{max-height:280px;overflow-y:auto;border:1px solid var(--rule);background:#fffdf6;margin-top:4px;}
-  .saved-item{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:9px 10px;border-bottom:1px dotted var(--rule);}
+  .saved-list{
+    max-height:280px;overflow-y:auto;
+    border:1px solid var(--rule-strong);border-radius:var(--radius-sm);
+    background:var(--blue-pale);margin-top:6px;
+  }
+  .saved-item{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:11px 12px;border-bottom:1px solid var(--rule-strong);}
   .saved-item:last-child{border-bottom:none;}
   .saved-item-main{flex:1;min-width:0;cursor:pointer;}
-  .saved-item-main:hover .saved-item-title{color:var(--steel);}
-  .saved-item-title{display:block;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .saved-item-meta{display:block;font-family:'Courier Prime', monospace;font-size:9.5px;color:var(--ink-soft);letter-spacing:.5px;text-transform:uppercase;margin-top:2px;}
-  .saved-del{background:none;border:none;color:var(--oxblood);cursor:pointer;font-size:13px;padding:2px 6px;flex-shrink:0;}
-  .saved-del:hover{opacity:.6;}
-  .saved-empty{padding:16px 10px;font-family:'Courier Prime', monospace;font-size:11px;color:var(--ink-soft);text-align:center;}
-  .save-note{font-family:'Courier Prime', monospace;font-size:10px;color:var(--ink-soft);letter-spacing:.3px;margin-top:8px;line-height:1.5;}
+  .saved-item-main:hover .saved-item-title{color:var(--blue-deep);}
+  .saved-item-title{
+    display:block;font-family:'Inter',sans-serif;font-weight:600;font-size:12.5px;color:var(--ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .saved-item-meta{
+    display:block;font-family:'IBM Plex Mono',monospace;font-size:9.5px;color:var(--text-soft);
+    letter-spacing:.4px;text-transform:uppercase;margin-top:3px;
+  }
+  .saved-rename{background:none;border:none;color:var(--blue-deep);cursor:pointer;font-size:13px;padding:2px 6px;flex-shrink:0;}
+  .saved-rename:hover{opacity:.7;}
+  .saved-rename-input{
+    width:100%;font-family:'Inter',sans-serif;font-weight:600;font-size:12.5px;color:var(--ink);
+    background:#fff;border:1px solid var(--blue);border-radius:5px;padding:3px 6px;
+  }
+  .saved-del{background:none;border:none;color:#C2504C;cursor:pointer;font-size:14px;padding:2px 6px;flex-shrink:0;}
+  .saved-del:hover{opacity:.7;}
+  .saved-empty{padding:18px 10px;font-family:'Inter',sans-serif;font-size:11.5px;color:var(--text-soft);text-align:center;}
+  .save-note{font-family:'Inter',sans-serif;font-size:10.5px;color:var(--text-soft);letter-spacing:.1px;margin-top:10px;line-height:1.55;}
 
   /* Character breakdown */
-  .char-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px;}
-  @media (max-width:600px){.char-grid{grid-template-columns:1fr;}}
-  .char-card{border:1px solid var(--rule);background:#fffdf6;padding:12px 14px;}
-  .char-name{font-family:'Courier Prime', monospace;font-weight:700;font-size:13px;letter-spacing:.5px;text-transform:uppercase;}
-  .char-meta{display:flex;gap:8px;flex-wrap:wrap;margin:5px 0 8px;font-family:'Courier Prime', monospace;font-size:9.5px;color:var(--ink-soft);letter-spacing:.5px;text-transform:uppercase;}
-  .char-meta span{border:1px solid var(--rule);padding:2px 6px;}
-  .char-desc{font-size:13.5px;line-height:1.6;margin:0;}
-
-  /* Character breakdown table (books) */
-  .char-list{margin-top:8px;}
-  .char-block{width:100%;padding:14px 0;border-bottom:1px solid var(--rule);}
-  .char-block:first-child{padding-top:2px;}
+  .char-list{margin-top:10px;}
+  .char-block{width:100%;padding:18px 0;border-bottom:1px solid var(--rule);}
+  .char-block:first-child{padding-top:4px;}
   .char-block:last-child{border-bottom:none;}
-  .char-block-head{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;row-gap:4px;}
-  .char-block-name{
-    font-family:'Courier Prime', monospace;font-weight:700;font-size:15px;
-    letter-spacing:.5px;text-transform:uppercase;color:var(--ink);
-  }
-  .char-block-sep{color:var(--rule);font-size:13px;}
-  .char-block-type{font-family:'Courier Prime', monospace;font-size:11px;color:var(--ink-soft);white-space:nowrap;}
-  .char-block-field{font-family:'Courier Prime', monospace;font-size:11px;color:var(--ink-soft);white-space:nowrap;}
+  .char-block-head{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:10px;row-gap:5px;}
+  .char-block-name{font-family:'Fraunces',serif;font-weight:600;font-size:16px;color:var(--ink);}
+  .char-block-sep{color:var(--rule-strong);font-size:14px;}
+  .char-block-type{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--blue-deep);font-weight:600;white-space:nowrap;}
+  .char-block-field{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-soft);white-space:nowrap;}
   .char-block-field b{
-    text-transform:uppercase;letter-spacing:.5px;font-weight:700;color:var(--ink-soft);
-    border-bottom:1px dotted var(--rule);margin-right:3px;
+    text-transform:uppercase;letter-spacing:.4px;font-weight:700;color:var(--text-soft);margin-right:3px;
   }
-  .char-block-desc{font-size:14px;line-height:1.7;margin-top:7px;max-width:none;}
+  .char-block-desc{font-family:'Source Serif 4',serif;font-size:14.5px;line-height:1.75;margin-top:9px;color:var(--text);max-width:none;}
 
   /* Essay-style comments (books) */
-  .essay-text p{font-size:14px;line-height:1.75;margin:0 0 12px;}
+  .essay-text p{font-family:'Source Serif 4',serif;font-size:14.5px;line-height:1.8;margin:0 0 13px;color:var(--text);}
 
   /* Budget pill */
-  .budget-pill{display:inline-block;font-family:'Courier Prime', monospace;font-size:10.5px;letter-spacing:1px;text-transform:uppercase;padding:3px 9px;border:1px solid currentColor;}
-  .budget-Low{color:var(--forest);}
-  .budget-Medium{color:var(--amber);}
-  .budget-High{color:var(--oxblood);}
-  .budget-note{font-size:11.5px;font-style:italic;color:var(--ink-soft);margin-top:4px;}
+  .budget-pill{
+    display:inline-block;font-family:'Inter',sans-serif;font-weight:600;font-size:11px;
+    letter-spacing:.2px;padding:4px 13px;border-radius:20px;color:#fff;
+    box-shadow:0 2px 5px rgba(24,35,53,0.16);
+  }
+  .budget-Low{background:var(--emerald);}
+  .budget-Medium{background:var(--amber);}
+  .budget-High{background:var(--crimson);}
+  .budget-note{font-family:'Source Serif 4',serif;font-style:italic;font-size:12px;color:var(--text-soft);margin-top:7px;}
 
   /* Uniform 11pt body text throughout the report (verdict stamp kept large as a design signature) */
   #reportContent :is(
@@ -391,25 +419,27 @@
   }
 
   @media print{
-    body{background:#fff;padding:0;}
-    .grid{display:block;}
-    .folder{display:none;}
-    .report{box-shadow:none;border:none;transform:none;}
+    body{background:#fff;}
+    .app-shell{display:block;}
+    .sidebar{display:none;}
+    .main-area{padding:0;display:block;}
+    .report{box-shadow:none;border:none;border-radius:0;max-width:none;}
     .report-actions, #printTip, .error-line{display:none !important;}
-    .char-grid{grid-template-columns:1fr;}
-    .analysis-block, .char-card, .char-block{break-inside:avoid;}
+    .analysis-block, .char-block{break-inside:avoid;}
   }
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="app-shell">
 
-  <div class="letterhead">
-    <h1>Reader's Desk</h1>
-    <div class="dept">Story Department · Coverage Generator</div>
-  </div>
-
-  <div class="grid">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">RD</div>
+      <div class="brand-text">
+        <h1>Reader's Desk</h1>
+        <span class="brand-sub">Coverage Generator</span>
+      </div>
+    </div>
 
     <!-- INTAKE -->
     <div class="folder" data-tab="INTAKE">
@@ -473,17 +503,20 @@
         Get one at <span style="text-decoration:underline;">console.anthropic.com/settings/keys</span>.
       </div>
     </div>
+  </aside>
 
+  <main class="main-area">
     <!-- REPORT -->
     <div class="report" id="report">
       <div class="report-empty" id="reportEmpty">
-        <div class="big-glyph">☐</div>
-        Coverage will appear here once you<br>submit material on the left.
+        <div class="big-glyph">✦</div>
+        <div class="empty-title">No coverage yet</div>
+        <div class="empty-sub">Submit a script or manuscript on the left to generate a full report here.</div>
       </div>
       <div id="reportContent" style="display:none;"></div>
     </div>
+  </main>
 
-  </div>
 </div>
 
 <script>
@@ -595,7 +628,7 @@ async function saveReportToStorage(report){
   idx = idx.filter(e => e.id !== id);
   idx.unshift({
     id,
-    title: (report.partA && report.partA.title) || report.title || 'Untitled',
+    title: report.title || (report.partA && report.partA.title) || 'Untitled',
     author: report.author || 'Unknown',
     type: report.type,
     verdict: report.partC && report.partC.verdict,
@@ -629,14 +662,21 @@ async function refreshSavedList(){
   container.innerHTML = idx.map(e => `
     <div class="saved-item">
       <div class="saved-item-main" data-id="${esc(e.id)}">
-        <span class="saved-item-title">${esc(e.title || 'Untitled')}</span>
+        <span class="saved-item-title" data-id="${esc(e.id)}">${esc(e.title || 'Untitled')}</span>
         <span class="saved-item-meta">${esc(e.type === 'script' ? 'Script' : 'Book')} · ${esc(e.verdict || '—')} · ${e.dateISO ? new Date(e.dateISO).toLocaleDateString() : ''}</span>
       </div>
+      <button class="saved-rename" data-id="${esc(e.id)}" title="Rename" aria-label="Rename saved coverage">✎</button>
       <button class="saved-del" data-id="${esc(e.id)}" title="Delete" aria-label="Delete saved coverage">✕</button>
     </div>
   `).join('');
   container.querySelectorAll('.saved-item-main').forEach(el => {
     el.addEventListener('click', () => openSavedReport(el.dataset.id));
+  });
+  container.querySelectorAll('.saved-rename').forEach(el => {
+    el.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      startRenameSavedItem(el.dataset.id);
+    });
   });
   container.querySelectorAll('.saved-del').forEach(el => {
     el.addEventListener('click', async (ev) => {
@@ -645,6 +685,56 @@ async function refreshSavedList(){
       refreshSavedList();
     });
   });
+}
+
+async function renameReportInStorage(id, newTitle){
+  const report = await loadReportFromStorage(id);
+  if(!report) return false;
+  report.title = newTitle;
+  if(report.partA) report.partA.title = newTitle;
+  await saveReportToStorage(report);
+  if(currentReportData && currentReportData.id === id){
+    currentReportData.title = newTitle;
+    if(currentReportData.partA) currentReportData.partA.title = newTitle;
+    const vt = document.getElementById('vitalTitle');
+    if(vt) vt.textContent = newTitle;
+  }
+  return true;
+}
+
+function startRenameSavedItem(id){
+  const span = document.querySelector(`.saved-item-title[data-id="${id}"]`);
+  if(!span) return;
+  const current = span.textContent;
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.value = current;
+  input.className = 'saved-rename-input';
+  span.replaceWith(input);
+  input.focus();
+  input.select();
+
+  let done = false;
+  async function commit(){
+    if(done) return;
+    done = true;
+    const newTitle = input.value.trim() || 'Untitled';
+    if(newTitle !== current){
+      await renameReportInStorage(id, newTitle);
+    }
+    refreshSavedList();
+  }
+  function cancel(){
+    if(done) return;
+    done = true;
+    refreshSavedList();
+  }
+  input.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter'){ e.preventDefault(); commit(); }
+    else if(e.key === 'Escape'){ e.preventDefault(); cancel(); }
+  });
+  input.addEventListener('blur', commit);
+  input.addEventListener('click', (e) => e.stopPropagation());
 }
 
 async function openSavedReport(id){
@@ -657,6 +747,7 @@ async function openSavedReport(id){
     return;
   }
   currentReportData = data;
+  renameMode = true;
   document.getElementById('titleInput').value = data.title || '';
   document.getElementById('authorInput').value = data.author || '';
   document.getElementById('reportEmpty').style.display = 'none';
@@ -734,17 +825,45 @@ document.getElementById('sampleBtn').addEventListener('click', ()=>{
   filedrop.classList.remove('has-file');
 });
 
+// Rename mode: live title/author edits only apply when a saved report was explicitly
+// opened from the library (its values pre-fill the inputs). After a fresh generation the
+// fields are cleared for the NEXT submission, so typing then must not rename the previous report.
+let renameMode = false;
+let renameSaveTimer = null;
+function persistRenameDebounced(){
+  if(!renameMode || !currentReportData || !currentReportData.id) return;
+  clearTimeout(renameSaveTimer);
+  renameSaveTimer = setTimeout(async () => {
+    try{
+      await saveReportToStorage(currentReportData);
+      await refreshSavedList();
+    }catch(e){
+      console.error('Could not persist rename', e);
+    }
+  }, 800);
+}
+
 document.getElementById('titleInput').addEventListener('input', (e) => {
+  if(!renameMode) return;
   const el = document.getElementById('vitalTitle');
   const val = e.target.value.trim();
   if(el) el.textContent = val || 'Untitled';
-  if(currentReportData) currentReportData.title = val || 'Untitled';
+  if(currentReportData){
+    currentReportData.title = val || 'Untitled';
+    if(currentReportData.partA) currentReportData.partA.title = val || 'Untitled';
+    persistRenameDebounced();
+  }
 });
 document.getElementById('authorInput').addEventListener('input', (e) => {
+  if(!renameMode) return;
   const el = document.getElementById('vitalAuthor');
   const val = e.target.value.trim();
   if(el) el.textContent = val || 'Unknown';
-  if(currentReportData) currentReportData.author = val || 'Unknown';
+  if(currentReportData){
+    currentReportData.author = val || 'Unknown';
+    if(currentReportData.partA) currentReportData.partA.author = val || 'Unknown';
+    persistRenameDebounced();
+  }
 });
 
 function setStatus(msg, active){
@@ -779,8 +898,10 @@ async function extractText(file){
 }
 
 function detectType(text){
-  const matches = text.match(/^\s*(INT|EXT|INT\.\/EXT|I\/E)[\.\s]/gim);
-  return (matches && matches.length > 8) ? "script" : "book";
+  // Match sluglines anywhere, not just line starts — PDF extraction flattens each page
+  // into one long line, so anchored matching silently misclassified PDF screenplays as books.
+  const matches = text.match(/\b(INT|EXT|I\/E)\.(\s|$)/g);
+  return (matches && matches.length >= 3) ? "script" : "book";
 }
 
 let lastRawResponse = "";
@@ -799,25 +920,37 @@ async function callClaudeText(system, user, attempt){
   });
 
   let resp, apiKey;
-  if(PROXY_URL){
-    const accessCode = localStorage.getItem('coverage_tool_access_code') || '';
-    resp = await fetch(PROXY_URL, {
-      method:"POST",
-      headers:{"Content-Type":"application/json", "X-Access-Code": accessCode},
-      body
-    });
-  } else {
-    const headers = {"Content-Type":"application/json"};
-    apiKey = localStorage.getItem('coverage_tool_api_key');
-    if(apiKey){
-      headers['x-api-key'] = apiKey;
-      headers['anthropic-version'] = '2023-06-01';
-      headers['anthropic-dangerous-direct-browser-access'] = 'true';
+  try{
+    if(PROXY_URL){
+      const accessCode = localStorage.getItem('coverage_tool_access_code') || '';
+      resp = await fetch(PROXY_URL, {
+        method:"POST",
+        headers:{"Content-Type":"application/json", "X-Access-Code": accessCode},
+        body
+      });
+    } else {
+      const headers = {"Content-Type":"application/json"};
+      apiKey = localStorage.getItem('coverage_tool_api_key');
+      if(apiKey){
+        headers['x-api-key'] = apiKey;
+        headers['anthropic-version'] = '2023-06-01';
+        headers['anthropic-dangerous-direct-browser-access'] = 'true';
+      }
+      resp = await fetch("https://api.anthropic.com/v1/messages", { method:"POST", headers, body });
     }
-    resp = await fetch("https://api.anthropic.com/v1/messages", { method:"POST", headers, body });
+  }catch(networkErr){
+    if(!PROXY_URL && !apiKey){
+      throw new Error("Couldn't reach the API. This usually means no Anthropic API key has been entered yet — go to the Access panel on the left, paste in a key, and click Save Key, then try again.");
+    }
+    throw new Error("Couldn't reach the API (network error). Check your internet connection, and if using a proxy, confirm the PROXY_URL is correct and the worker is deployed.");
   }
 
-  const data = await resp.json();
+  let data;
+  try{
+    data = await resp.json();
+  }catch(parseErr){
+    throw new Error(`The API returned an unreadable response (HTTP ${resp.status}). ${PROXY_URL ? 'Check that the proxy worker is deployed correctly.' : 'Please try again in a moment.'}`);
+  }
   if(data.error){
     if(resp.status === 401 && PROXY_URL){
       throw new Error("Access code missing or incorrect. Enter the team access code your admin gave you in the Access panel.");
@@ -909,9 +1042,11 @@ function computeSynopsisPasses(wordCount, type){
   // so they need a lower ratio to reach comparable narrative detail (~18:1, vs ~35:1 for books —
   // matching a ~1,300-word synopsis for a ~23,000-word/101-page script, and a ~2,500-word
   // synopsis for an ~88,000-word novel).
+  // Each pass targets ~450-550 words so it completes comfortably within the per-response
+  // token cap (~1000 tokens) — asking for more per pass is what caused mid-sentence cutoffs.
   const ratio = type === 'script' ? 18 : 35;
   const targetWords = Math.min(6000, Math.max(500, Math.round(wordCount / ratio)));
-  return Math.max(1, Math.ceil(targetWords / 700));
+  return Math.max(1, Math.ceil(targetWords / 500));
 }
 
 async function generateFullSynopsis(type, rawText, logline, place, wordCount){
@@ -927,7 +1062,7 @@ async function generateFullSynopsis(type, rawText, logline, place, wordCount){
     const slice = rawText.slice(i * sliceSize, (i+1) * sliceSize);
     const isFirst = i === 0;
     const isLast = i === passes - 1;
-    const sys = `You are ${roleDesc}. Write in flowing third-person, present-tense prose, moving scene by scene through what happens — a detailed, beat-by-beat account, not a condensed high-level summary. Weave between simultaneous character throughlines with natural transitions where relevant. ${isFirst ? `This is part 1 of ${passes}: begin at the very opening.` : `This is part ${i+1} of ${passes}: continue seamlessly from exactly where the previous part left off — do not repeat or re-summarize it.`} ${isLast ? 'This is the final part — carry the story all the way through to its ending.' : 'Do not resolve or conclude the story yet.'} Aim for approximately 650-750 words. Plain prose only — no headers, no bullet points, no preamble.`;
+    const sys = `You are ${roleDesc}. Write in flowing third-person, present-tense prose, moving scene by scene through what happens — a detailed, beat-by-beat account, not a condensed high-level summary. Weave between simultaneous character throughlines with natural transitions where relevant. ${isFirst ? `This is part 1 of ${passes}: begin at the very opening.` : `This is part ${i+1} of ${passes}: continue seamlessly from exactly where the previous part left off — do not repeat or re-summarize it.`} ${isLast ? 'This is the final part — carry the story all the way through to its ending.' : 'Do not resolve or conclude the story yet.'} Aim for approximately 450-550 words. Plain prose only — no headers, no bullet points, no preamble.`;
     const user = `Logline: ${logline}\nPlace: ${place || ''}\n${running ? `Synopsis so far (for continuity — continue forward from here, don't repeat it):\n${running.slice(-1500)}\n\n` : ''}Next excerpt of the source material to cover in this part:\n${slice}\n\nWrite part ${i+1} now.`;
     const part = (await callClaudeText(sys, user)).trim();
     parts.push(part);
@@ -968,6 +1103,7 @@ document.getElementById('generateBtn').addEventListener('click', generateCoverag
 
 async function generateCoverage(){
   const btn = document.getElementById('generateBtn');
+  renameMode = false;
   setError("");
   document.querySelectorAll('#showRawBtn, #rawBox').forEach(n=>n.closest('div') ? n.closest('div').remove() : n.remove());
   btn.disabled = true;
@@ -1046,7 +1182,7 @@ Identify up to 14 named characters, including minor characters who appear briefl
    "role": string — one of: "Leading Male", "Leading Female", "Supporting Male", "Supporting Female", "Minor Male", "Minor Female",
    "age": string (number, range, or life stage like "30s" if stated or clearly implied — otherwise "/"),
    "ethnicity": string (only a specific ethnicity if explicitly stated or unambiguous from the text — otherwise "Any"),
-   "description": string (1-2 sentences: who they are and their role in the story)
+   "description": string (1-2 short sentences, under 25 words: who they are and their role in the story)
  }
 }
 
@@ -1065,7 +1201,7 @@ Identify up to 14 named characters. Produce JSON with exactly this key:
    "role": string — one of: "Lead female", "Lead male", "Supporting female", "Supporting male", "Mentioned",
    "age": string (number, range, or life stage like "30s" if stated or clearly implied — otherwise "/"),
    "ethnicity": string (only a specific ethnicity if explicitly stated or unambiguous from the text — otherwise "Any"),
-   "description": string (1-2 sentences: who they are and their role in the story)
+   "description": string (1-2 short sentences, under 25 words: who they are and their role in the story)
  }
 }
 
@@ -1081,17 +1217,31 @@ ${sourceText}`;
     if(type === 'script'){
       partB = await generateScriptComments(sourceText, partA.logline, partA.synopsis, (partD.characters || []).slice(0, 8).map(c => c.name));
     } else {
-      setStatus("Writing comments for adaptation...", true);
-      const sysB = `You are the same literary scout, now writing the "Comments for Adaptation" section of the Story Report — a single flowing analytical essay (not bullet points or labeled subsections) evaluating this book's potential as screen adaptation material. Cover: a brief framing of the story and its appeal; what screen format best suits it (feature film, limited series, TV movie) with reference to comparable existing shows/films where relevant; an honest assessment of which character strand(s) are strongest and weakest and why; pacing or structural issues and how they might be addressed in adaptation; anything that should be trimmed, updated, or flagged for adaptation, including any dated, insensitive, or tonally risky material; and close with reasoning that leads into the overall recommendation. Write as continuous prose in multiple paragraphs, in the voice of a working literary scout — direct and specific, always grounded in the text. Do not use headers or bullet points.`;
-      const userB = `Logline: ${partA.logline}
+      // Two passes so each response completes comfortably within the token cap.
+      setStatus("Writing comments for adaptation (part 1 of 2)...", true);
+      const sysB1 = `You are the same literary scout, writing the first half of the "Comments for Adaptation" section of the Story Report — a flowing analytical essay (not bullet points or labeled subsections) evaluating this book's potential as screen adaptation material. In this first half, cover: a brief framing of the story and its appeal; what screen format best suits it (feature film, limited series, TV movie) with reference to comparable existing shows/films where relevant; and an honest assessment of which character strand(s) are strongest and weakest and why. Write as continuous prose in multiple paragraphs, in the voice of a working literary scout — direct and specific, always grounded in the text. Do not use headers or bullet points, and do not conclude — the second half will follow. Aim for roughly 300-400 words.`;
+      const userB1 = `Logline: ${partA.logline}
 Synopsis excerpt: ${(partA.synopsis || '').slice(0, 1400)}
 Main characters: ${(partD.characters || []).slice(0, 6).map(c => c.name).join(', ')}
 
 Source material for reference:
 ${sourceText}
 
-Write the Comments for Adaptation essay now, aiming for roughly 550-700 words.`;
-      partB = (await callClaudeText(sysB, userB)).trim();
+Write the first half now.`;
+      const essayPart1 = (await callClaudeText(sysB1, userB1)).trim();
+
+      setStatus("Writing comments for adaptation (part 2 of 2)...", true);
+      const sysB2 = `You are the same literary scout, continuing the "Comments for Adaptation" essay you started. In this second half, cover: pacing or structural issues and how they might be addressed in adaptation; anything that should be trimmed, updated, or flagged for adaptation, including any dated, insensitive, or tonally risky material; and close with reasoning that leads into the overall recommendation. Continue seamlessly in the same voice — plain flowing prose, no headers, no bullet points, no recap of the first half. Aim for roughly 300-400 words.`;
+      const userB2 = `Here is the first half of the essay you already wrote — continue from where it leaves off, do not repeat it:
+
+${essayPart1}
+
+Source material for reference:
+${sourceText}
+
+Write the second half now.`;
+      const essayPart2 = (await callClaudeText(sysB2, userB2)).trim();
+      partB = essayPart1 + '\n\n' + essayPart2;
     }
     renderComments(partB, type);
 
@@ -1155,7 +1305,7 @@ Produce JSON with exactly these keys:
       const details = document.createElement('div');
       details.style.marginTop = '8px';
       details.innerHTML = `<button class="sample-link" id="showRawBtn">Show raw response</button>
-        <pre id="rawBox" style="display:none;white-space:pre-wrap;font-size:10.5px;background:#fffdf6;border:1px solid var(--rule);padding:8px;margin-top:6px;max-height:180px;overflow:auto;"></pre>`;
+        <pre id="rawBox" style="display:none;white-space:pre-wrap;font-size:10.5px;font-family:'IBM Plex Mono',monospace;color:var(--text-soft);background:var(--blue-pale);border:1px solid var(--rule-strong);border-radius:var(--radius-sm);padding:10px;margin-top:8px;max-height:180px;overflow:auto;"></pre>`;
       document.getElementById('errorLine').after(details);
       document.getElementById('showRawBtn').addEventListener('click', ()=>{
         const box = document.getElementById('rawBox');
@@ -1194,7 +1344,7 @@ function renderPartA(a, type, pageCount){
 function renderSynopsis(text){
   document.getElementById('secSynopsis').innerHTML = `
     <div class="section-title">Synopsis</div>
-    <div class="body-text">${esc(text || '').split(/\n{2,}/).map(p=>`<p>${esc(p)}</p>`).join('')}</div>
+    <div class="body-text">${(text || '').split(/\n{2,}/).map(p=>`<p>${esc(p)}</p>`).join('')}</div>
   `;
 }
 
@@ -1229,7 +1379,7 @@ function renderComments(b, type){
     // Book: single flowing essay.
     document.getElementById('secB').innerHTML = `
       <div class="section-title">Comments for Adaptation</div>
-      <div class="essay-text">${esc(b || '').split(/\n{2,}/).map(p => `<p>${esc(p)}</p>`).join('')}</div>
+      <div class="essay-text">${(b || '').split(/\n{2,}/).map(p => `<p>${esc(p)}</p>`).join('')}</div>
     `;
     return;
   }
@@ -1246,7 +1396,7 @@ function renderComments(b, type){
     document.getElementById('secB').innerHTML = `
       <div class="section-title">Comments</div>
       ${sections.map(([label, text]) => text ? `
-        <div class="analysis-block"><h4>${esc(label)}</h4><div class="essay-text">${esc(text).split(/\n{2,}/).map(p => `<p>${esc(p)}</p>`).join('')}</div></div>
+        <div class="analysis-block"><h4>${esc(label)}</h4><div class="essay-text">${(text || '').split(/\n{2,}/).map(p => `<p>${esc(p)}</p>`).join('')}</div></div>
       ` : '').join('')}
     `;
     return;
@@ -1260,7 +1410,7 @@ function renderComments(b, type){
     <div class="analysis-block"><h4>Characters</h4><p>${esc(b.character_notes||'')}</p></div>
     <div class="analysis-block"><h4>Dialogue</h4><p>${esc(b.dialogue_notes||'')}</p></div>
     <div class="analysis-block"><h4>Tone</h4><p>${esc(b.tone_notes||'')}</p></div>
-    <div class="analysis-block"><h4>Marketability</h4><p>${esc(b.marketability||'')} <span style="color:var(--ink-soft);">Target: ${esc(b.target_audience||'—')}</span></p>
+    <div class="analysis-block"><h4>Marketability</h4><p>${esc(b.marketability||'')} <span style="color:var(--text-soft);">Target: ${esc(b.target_audience||'—')}</span></p>
       <div class="tag-list">${(b.comparable_titles||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
     </div>
     <div class="analysis-block"><h4>Strengths</h4><ul class="plain">${(b.strengths||[]).map(s=>`<li>${esc(s)}</li>`).join('')}</ul></div>
@@ -1313,10 +1463,10 @@ function buildReportHTML(data){
   const c = data.partC || {};
   const r = c.ratings || {};
   const chars = (data.partD && data.partD.characters) || [];
-  const h2 = 'font-family:Courier New,monospace;font-size:11pt;letter-spacing:2px;text-transform:uppercase;color:#3c4a54;border-bottom:1px solid #999;padding-bottom:4px;margin:24px 0 10px;';
+  const h2 = 'font-family:Georgia,serif;font-size:11pt;font-weight:bold;letter-spacing:1.5px;text-transform:uppercase;color:#2B6FAE;border-bottom:1px solid #999;padding-bottom:4px;margin:24px 0 10px;';
   const p = 'font-family:Georgia,serif;font-size:11pt;line-height:1.7;color:#222;margin:0 0 10px;';
   const label = 'font-family:Courier New,monospace;font-size:11pt;font-weight:bold;text-transform:uppercase;color:#555;';
-  const verdictColor = c.verdict === 'Recommend' ? '#2f5233' : c.verdict === 'Pass' ? '#8c2f2f' : '#a9761f';
+  const verdictColor = c.verdict === 'Recommend' ? '#1E7A52' : c.verdict === 'Pass' ? '#B03A3A' : '#C2701F';
   const placeVal = a.place || a.setting_period || '';
 
   let html = `<div style="font-family:Georgia,serif;color:#222;max-width:700px;">`;
@@ -1324,7 +1474,7 @@ function buildReportHTML(data){
   html += `<p style="${p}"><span style="${label}">Author:</span> ${esc(data.author || 'Unknown')} &nbsp;·&nbsp; <span style="${label}">Format:</span> ${esc(a.format || '')} &nbsp;·&nbsp; <span style="${label}">Genre:</span> ${esc(a.genre || '')}<br>`;
   html += `<span style="${label}">Place:</span> ${esc(placeVal)} &nbsp;·&nbsp; <span style="${label}">Page Count:</span> ~${esc(String(data.pageCount || '?'))} pages &nbsp;·&nbsp; <span style="${label}">Date Read:</span> ${data.dateISO ? new Date(data.dateISO).toLocaleDateString() : ''}</p>`;
 
-  html += `<h2 style="${h2}">Logline</h2><p style="${p}font-style:italic;border-left:3px solid #8c2f2f;padding-left:12px;">${esc(a.logline || '')}</p>`;
+  html += `<h2 style="${h2}">Logline</h2><p style="${p}font-style:italic;border-left:3px solid #F3C64B;padding-left:12px;">${esc(a.logline || '')}</p>`;
 
   html += `<h2 style="${h2}">Synopsis</h2>`;
   (a.synopsis || '').split(/\n{2,}/).forEach(par => {
@@ -1427,19 +1577,19 @@ function showFormattedPreview(){
 
   overlay = document.createElement('div');
   overlay.id = 'fmtOverlay';
-  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(20,17,13,0.78);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(23,19,15,0.78);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;';
   overlay.innerHTML = `
-    <div style="background:#fff;max-width:780px;width:100%;max-height:88vh;display:flex;flex-direction:column;border:1px solid #c9bd9a;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 16px;background:#211c15;color:#f4efdf;font-family:'Courier Prime',monospace;font-size:11px;letter-spacing:.5px;flex-shrink:0;">
+    <div style="background:#fff;max-width:780px;width:100%;max-height:88vh;display:flex;flex-direction:column;border:1px solid var(--rule);border-radius:var(--radius);overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,0.35);">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 20px;background:var(--blue);color:#fff;font-family:'Inter',sans-serif;font-weight:600;font-size:12px;letter-spacing:.3px;flex-shrink:0;">
         <span>Formatted Coverage Report</span>
-        <button id="closeFmtOverlay" style="background:none;border:1px solid #f4efdf;color:#f4efdf;padding:5px 12px;cursor:pointer;font-family:inherit;font-size:10px;letter-spacing:1px;text-transform:uppercase;">Close ✕</button>
+        <button id="closeFmtOverlay" style="background:none;border:1px solid rgba(255,255,255,0.5);color:#fff;padding:6px 13px;cursor:pointer;font-family:inherit;font-size:10.5px;letter-spacing:.5px;text-transform:uppercase;border-radius:6px;">Close ✕</button>
       </div>
-      <div style="padding:10px 16px;font-family:'Courier Prime',monospace;font-size:10.5px;color:#4b4436;background:#f4efdf;border-bottom:1px solid #c9bd9a;flex-shrink:0;">
+      <div style="padding:12px 20px;font-family:'Inter',sans-serif;font-size:11.5px;color:var(--text-soft);background:var(--page-bg);border-bottom:1px solid var(--rule);flex-shrink:0;">
         Step 1: click "Select All Text" below. Step 2: press <b>Ctrl+C</b> (or <b>Cmd+C</b> on Mac) to copy it yourself. Step 3: paste into Google Docs or Word — formatting carries over. Print or save as PDF from there.
       </div>
-      <div id="fmtContent" style="flex:1;overflow-y:auto;padding:28px 34px;background:#fff;user-select:text;"></div>
-      <div style="padding:12px 16px;border-top:1px solid #c9bd9a;background:#f4efdf;flex-shrink:0;">
-        <button id="selectFmtBtn" class="pill-btn" style="width:100%;padding:11px;">Select All Text</button>
+      <div id="fmtContent" style="flex:1;overflow-y:auto;padding:30px 36px;background:#fff;user-select:text;"></div>
+      <div style="padding:14px 20px;border-top:1px solid var(--rule);background:var(--page-bg);flex-shrink:0;">
+        <button id="selectFmtBtn" class="pill-btn" style="width:100%;padding:12px;">Select All Text</button>
       </div>
     </div>
   `;
@@ -1584,16 +1734,16 @@ function showTextPreview(title, text, instructions){
   if(overlay) overlay.remove();
   overlay = document.createElement('div');
   overlay.id = 'textOverlay';
-  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(20,17,13,0.78);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(23,19,15,0.78);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;';
   overlay.innerHTML = `
-    <div style="background:#f4efdf;max-width:700px;width:100%;max-height:80vh;display:flex;flex-direction:column;border:1px solid #c9bd9a;">
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:#211c15;color:#f4efdf;font-family:'Courier Prime',monospace;font-size:11px;letter-spacing:.5px;">
+    <div style="background:var(--page-bg);max-width:700px;width:100%;max-height:80vh;display:flex;flex-direction:column;border:1px solid var(--rule);border-radius:var(--radius);overflow:hidden;box-shadow:0 20px 60px rgba(24,35,53,0.35);">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 20px;background:var(--blue);color:#fff;font-family:'Inter',sans-serif;font-weight:600;font-size:12px;letter-spacing:.3px;">
         <span>${esc(title)}</span>
-        <button id="closeTextOverlay" style="background:none;border:1px solid #f4efdf;color:#f4efdf;padding:5px 12px;cursor:pointer;font-family:inherit;font-size:10px;letter-spacing:1px;text-transform:uppercase;">Close ✕</button>
+        <button id="closeTextOverlay" style="background:none;border:1px solid rgba(255,255,255,0.5);color:#fff;padding:6px 13px;cursor:pointer;font-family:inherit;font-size:10.5px;letter-spacing:.5px;text-transform:uppercase;border-radius:6px;">Close ✕</button>
       </div>
-      <div style="padding:12px 16px 0;font-family:'Courier Prime',monospace;font-size:10.5px;color:#4b4436;">${esc(instructions || 'Click "Select All", copy it (Ctrl/Cmd+C), then paste into a new text file and save it with a .json extension.')}</div>
-      <textarea id="textOverlayArea" readonly style="flex:1;margin:12px 16px;padding:10px;font-family:monospace;font-size:11px;border:1px solid #c9bd9a;resize:none;min-height:260px;"></textarea>
-      <div style="padding:0 16px 16px;">
+      <div style="padding:14px 20px 0;font-family:'Inter',sans-serif;font-size:11.5px;color:var(--text-soft);">${esc(instructions || 'Click "Select All", copy it (Ctrl/Cmd+C), then paste into a new text file and save it with a .json extension.')}</div>
+      <textarea id="textOverlayArea" readonly style="flex:1;margin:14px 20px;padding:12px;font-family:'IBM Plex Mono',monospace;font-size:11px;border:1px solid var(--rule);border-radius:var(--radius-sm);resize:none;min-height:260px;background:#fff;color:var(--text);"></textarea>
+      <div style="padding:0 20px 20px;">
         <button id="selectAllTextBtn" class="pill-btn" style="width:100%;">Select All Text</button>
       </div>
     </div>
